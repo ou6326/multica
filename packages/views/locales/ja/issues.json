@@ -2163,7 +2163,18 @@
     "add_blocker_hint": "終了後にこのタスクが始まります",
     "add_blocking_hint": "このタスクの終了後に始まります",
     "mark_duplicate_hint": "このタスクはキャンセルされます",
-    "blocking_picker_hint": "このタスクが終了するまで開始できないタスクを選択してください。"
+    "blocking_picker_hint": "このタスクが終了するまで開始できないタスクを選択してください。",
+    "graph_open": "依存関係グラフを表示",
+    "graph_title": "依存関係グラフ",
+    "graph_title_for": "{{identifier}} の依存関係グラフ",
+    "graph_description": "ブロッカーと、それを待つタスクを前後数段まで表示します。",
+    "graph_failed": "依存関係グラフを読み込めませんでした。",
+    "graph_empty": "このタスクにはブロッカーもブロック先もありません。",
+    "graph_legend_flow": "矢印はブロッカーから待っているタスクへ向かいます。",
+    "graph_legend_stage": "ステージ由来",
+    "graph_legend_closed": "ブロッカー完了",
+    "graph_truncated": "グラフが大きいため、破線のカードは展開していません。",
+    "graph_unexplored": "未展開"
   },
   "waiting": {
     "remove": "{{identifier}} を削除",

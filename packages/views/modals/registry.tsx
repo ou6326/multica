@@ -13,6 +13,7 @@ import { AddChildIssueModal } from "./add-child-issue";
 import { AddBlockerIssueModal } from "./add-blocker-issue";
 import { AddProjectIssueModal } from "./add-project-issue";
 import { RenameIssueModal } from "./rename-issue";
+import { IssueDependencyGraphModal } from "./issue-dependency-graph";
 import { RenameProjectModal } from "./rename-project";
 import { getProjectFoldersExtension } from "../extensions";
 import { DeleteIssueConfirmModal } from "./delete-issue-confirm";
@@ -223,6 +224,17 @@ export function ModalRegistry() {
       case "issue-rename":
         activeModal = (
           <RenameIssueModal
+            key={sessionKey}
+            open={isOpen}
+            onClose={close}
+            onOpenChangeComplete={handleOpenChangeComplete}
+            data={currentData}
+          />
+        );
+        break;
+      case "issue-dependency-graph":
+        activeModal = (
+          <IssueDependencyGraphModal
             key={sessionKey}
             open={isOpen}
             onClose={close}

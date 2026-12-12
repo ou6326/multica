@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CircleEqual, Flag, Milestone, Plus, X } from "@multica/ui/icons";
+import { CircleEqual, Flag, Milestone, Network, Plus, X } from "@multica/ui/icons";
 import { cn } from "@multica/ui/lib/utils";
 import { Button } from "@multica/ui/components/ui/button";
 import {
@@ -183,6 +183,7 @@ export function IssueRelationsSection({ issue, siblings, onUpdate }: {
   const blockingMutation = useUpdateIssueBlocking(wsId, issue.id);
   const { data } = useQuery(issueDuplicatesOptions(wsId, issue.id));
   const { categoryOf, colorOf, iconOf } = useIssueStatuses(wsId);
+  const openModal = useModalStore((s) => s.open);
   if (issue.blocked_by === undefined) return null;
   const relations = issueRelations(issue, data?.duplicates);
   if (relations.empty) return null;
@@ -198,10 +199,15 @@ export function IssueRelationsSection({ issue, siblings, onUpdate }: {
   return <div>
     <IssueSidebarSectionHeader title={t(($) => $.relations.title)} open={open} onOpenChange={setOpen}
       count={blockedBy.length + restricted + blocking.length + duplicates.length}
-      actions={<DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-xs" aria-label={t(($) => $.relations.add)} />}><Plus /></DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-64"><IssueRelationTypeItems issue={issue} /></DropdownMenuContent>
-      </DropdownMenu>} />
+      actions={<>
+        {(blockedBy.length > 0 || restricted > 0 || blocking.length > 0) && <Button variant="ghost" size="icon-xs"
+          aria-label={t(($) => $.relations.graph_open)} title={t(($) => $.relations.graph_open)}
+          onClick={() => openModal("issue-dependency-graph", { issueId: issue.id, identifier: issue.identifier })}><Network /></Button>}
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-xs" aria-label={t(($) => $.relations.add)} />}><Plus /></DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-64"><IssueRelationTypeItems issue={issue} /></DropdownMenuContent>
+        </DropdownMenu>
+      </>} />
     <IssueSidebarCollapsible open={open}><div className="px-2">
       {(blockedBy.length > 0 || restricted > 0) && <>
         <RelationGroup icon={<Flag className="size-3.5 text-destructive" />} label={t(($) => $.relations.blocked_by)}

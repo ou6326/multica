@@ -2163,7 +2163,18 @@
     "add_blocker_hint": "它们结束后，本任务才开工",
     "add_blocking_hint": "本任务结束后，它们才开工",
     "mark_duplicate_hint": "本任务会被取消",
-    "blocking_picker_hint": "选择一个要等本任务结束才能开工的任务。"
+    "blocking_picker_hint": "选择一个要等本任务结束才能开工的任务。",
+    "graph_open": "查看依赖关系图",
+    "graph_title": "依赖关系图",
+    "graph_title_for": "{{identifier}} 的依赖关系图",
+    "graph_description": "往前和往后各展开几层：阻塞它的任务，以及在等它的任务。",
+    "graph_failed": "依赖关系图加载失败。",
+    "graph_empty": "这个任务没有阻塞项，也没有阻塞别的任务。",
+    "graph_legend_flow": "箭头从阻塞方指向等待它的任务。",
+    "graph_legend_stage": "来自阶段",
+    "graph_legend_closed": "阻塞方已结束",
+    "graph_truncated": "图太大：虚线卡片没有继续展开。",
+    "graph_unexplored": "未展开"
   },
   "waiting": {
     "remove": "移除 {{identifier}}",

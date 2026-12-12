@@ -2255,7 +2255,18 @@
     "add_blocker_hint": "This task starts after it ends",
     "add_blocking_hint": "It starts after this task ends",
     "mark_duplicate_hint": "Cancels this task",
-    "blocking_picker_hint": "Select a task that can't start until this one ends."
+    "blocking_picker_hint": "Select a task that can't start until this one ends.",
+    "graph_open": "Show dependency graph",
+    "graph_title": "Dependency graph",
+    "graph_title_for": "Dependency graph for {{identifier}}",
+    "graph_description": "Blockers, and what waits on them, a few steps out in both directions.",
+    "graph_failed": "Could not load the dependency graph.",
+    "graph_empty": "This task has no blockers and blocks nothing.",
+    "graph_legend_flow": "Arrows point from a blocker to the task waiting for it.",
+    "graph_legend_stage": "From stages",
+    "graph_legend_closed": "Blocker finished",
+    "graph_truncated": "Large graph: dashed cards were not expanded.",
+    "graph_unexplored": "Not expanded"
   },
   "waiting": {
     "remove": "Remove {{identifier}}",

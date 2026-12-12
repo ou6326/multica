@@ -2255,7 +2255,18 @@
     "add_blocker_hint": "Cette tâche commence quand elle se termine",
     "add_blocking_hint": "Elle commence quand cette tâche se termine",
     "mark_duplicate_hint": "Annule cette tâche",
-    "blocking_picker_hint": "Sélectionnez une tâche qui ne peut pas commencer avant la fin de celle-ci."
+    "blocking_picker_hint": "Sélectionnez une tâche qui ne peut pas commencer avant la fin de celle-ci.",
+    "graph_open": "Afficher le graphe des dépendances",
+    "graph_title": "Graphe des dépendances",
+    "graph_title_for": "Graphe des dépendances de {{identifier}}",
+    "graph_description": "Les bloqueurs et ce qui les attend, sur quelques niveaux dans les deux sens.",
+    "graph_failed": "Impossible de charger le graphe des dépendances.",
+    "graph_empty": "Cette tâche n'a aucun bloqueur et ne bloque rien.",
+    "graph_legend_flow": "Les flèches vont du bloqueur vers la tâche qui l'attend.",
+    "graph_legend_stage": "Issues des étapes",
+    "graph_legend_closed": "Bloqueur terminé",
+    "graph_truncated": "Graphe volumineux : les cartes en pointillé n'ont pas été développées.",
+    "graph_unexplored": "Non développé"
   },
   "waiting": {
     "remove": "Retirer {{identifier}}",
