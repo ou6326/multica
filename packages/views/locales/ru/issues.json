@@ -358,6 +358,7 @@
     "group_assignee": "Исполнитель",
     "group_parent": "Родительская задача",
     "group_project": "Проект",
+    "group_priority": "Приоритет",
     "sort_manual": "Вручную",
     "sort_status": "Статус",
     "sort_priority": "Приоритет",

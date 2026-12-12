@@ -338,6 +338,7 @@
     "group_assignee": "担当者",
     "group_parent": "親タスク",
     "group_project": "プロジェクト",
+    "group_priority": "優先度",
     "sort_manual": "手動",
     "sort_status": "ステータス",
     "sort_priority": "優先度",

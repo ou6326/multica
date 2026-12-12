@@ -858,6 +858,7 @@ export function useIssueSurfaceController({
       };
     }
     if (effectiveGrouping === "project") return { kind: "project" };
+    if (effectiveGrouping === "priority") return { kind: "priority" };
     const propertyId = propertyIdFromViewKey(effectiveGrouping);
     if (propertyId) {
       return {

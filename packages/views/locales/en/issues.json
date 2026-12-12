@@ -345,6 +345,7 @@
     "group_assignee": "Assignee",
     "group_parent": "Parent issue",
     "group_project": "Project",
+    "group_priority": "Priority",
     "sort_manual": "Manual",
     "sort_status": "Status",
     "sort_priority": "Priority",

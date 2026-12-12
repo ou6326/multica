@@ -33,6 +33,7 @@ export type MoveIssueUpdates = Pick<
   | "stop_previous_assignee_runs"
   | "parent_issue_id"
   | "project_id"
+  | "priority"
 > & {
   before_id: string | null;
   after_id: string | null;

@@ -332,6 +332,7 @@
     "group_assignee": "Asignado",
     "group_parent": "Tarea principal",
     "group_project": "Proyecto",
+    "group_priority": "Prioridad",
     "sort_manual": "Manual",
     "sort_status": "Estado",
     "sort_priority": "Prioridad",

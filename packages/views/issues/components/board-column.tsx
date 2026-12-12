@@ -9,6 +9,7 @@ import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import type {
   Issue,
   IssueAssigneeType,
+  IssuePriority,
   IssueStatus,
   Project,
 } from "@multica/core/types";
@@ -27,6 +28,7 @@ import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { useViewStoreApi } from "@multica/core/issues/stores/view-store-context";
 import { useViewBaseline } from "../surface/view-baseline-context";
 import { StatusHeading } from "./status-heading";
+import { PriorityIcon } from "./priority-icon";
 import { DraggableBoardCard } from "./board-card";
 import type { ChildProgress } from "./list-row";
 import { useT } from "../../i18n";
@@ -98,6 +100,8 @@ export interface BoardColumnGroup {
   /** Option id for this column; null = the "No value" column. */
   propertyOptionId?: string | null;
   propertyOptionColor?: string;
+  /** Set when the board (or a swimlane) is grouped by priority. */
+  priority?: IssuePriority;
   totalCount?: number;
   createData?: IssueCreateDefaults;
 }
@@ -488,6 +492,22 @@ function BoardGroupHeading({
           className="size-2.5 shrink-0 rounded-full bg-muted-foreground/30"
           style={group.propertyOptionColor ? { backgroundColor: paletteColor(group.propertyOptionColor) } : undefined}
         />
+        <TruncatedTooltip content={group.title}>
+          <span className="truncate text-body font-medium">
+            {group.title}
+          </span>
+        </TruncatedTooltip>
+        <span className="shrink-0 rounded-full bg-background px-1.5 py-0.5 text-micro font-medium tabular-nums text-muted-foreground">
+          <NumberFlow value={count} format={{ maximumFractionDigits: 0 }} />
+        </span>
+      </div>
+    );
+  }
+
+  if (group.priority !== undefined) {
+    return (
+      <div className="flex min-w-0 items-center gap-2" data-priority={group.priority}>
+        <PriorityIcon priority={group.priority} />
         <TruncatedTooltip content={group.title}>
           <span className="truncate text-body font-medium">
             {group.title}

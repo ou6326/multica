@@ -19,10 +19,12 @@ import { toast } from "sonner";
 import type {
   Issue,
   IssueAssigneeType,
+  IssuePriority,
   IssueStatus,
   Project,
   IssueProperty,
 } from "@multica/core/types";
+import { PRIORITY_ORDER } from "@multica/core/issues/config";
 import { useViewStore } from "@multica/core/issues/stores/view-store-context";
 import { propertyIdFromViewKey } from "@multica/core/issues/stores/view-store";
 import { propertyListOptions, useSetIssueProperty, useUnsetIssueProperty } from "@multica/core/properties";
@@ -76,6 +78,7 @@ import {
   getMoveUpdates,
   propertyGroupId,
   projectGroupId,
+  priorityGroupId,
   IssueCardPointerSensor,
 } from "../utils/drag-utils";
 import { useStatusLabel } from "../utils/status-label";
@@ -100,6 +103,40 @@ interface BuildGroupsContext extends ProjectColumnLabels {
   projectMap: Map<string, Project> | undefined;
   noAssigneeLabel: string;
   noValueLabel: string;
+  /** Priority columns to show, most urgent first. */
+  visiblePriorities: readonly IssuePriority[];
+  priorityLabel: (priority: IssuePriority) => string;
+}
+
+/**
+ * Priority board: one fixed column per priority, most urgent first — the same
+ * order as the server's priority groups and the priority sort. Empty columns
+ * stay visible as drop targets: dragging a card into one sets its priority.
+ */
+function priorityColumns(
+  visiblePriorities: readonly IssuePriority[],
+  priorityLabel: (priority: IssuePriority) => string,
+): BoardColumnGroup[] {
+  return visiblePriorities.map((priority) => ({
+    id: priorityGroupId(priority),
+    title: priorityLabel(priority),
+    priority,
+    createData: { priority },
+  }));
+}
+
+/**
+ * The priorities a flat priority filter keeps. Advanced filters can express
+ * anything, so they keep all five columns rather than guess.
+ */
+export function boardVisiblePriorities(
+  priorityFilters: readonly IssuePriority[],
+  negated: boolean,
+  advanced: boolean,
+): IssuePriority[] {
+  if (advanced || priorityFilters.length === 0) return [...PRIORITY_ORDER];
+  const selected = new Set(priorityFilters);
+  return PRIORITY_ORDER.filter((priority) => selected.has(priority) !== negated);
 }
 
 /**
@@ -158,9 +195,15 @@ function buildGroups(
     projectMap,
     noAssigneeLabel,
     noValueLabel,
+    visiblePriorities,
+    priorityLabel,
     ...projectLabels
   }: BuildGroupsContext,
 ): BoardColumnGroup[] {
+  if (grouping === "priority") {
+    return priorityColumns(visiblePriorities, priorityLabel);
+  }
+
   if (grouping === "status") {
     return visibleStatuses.map((status) => ({
       id: statusGroupId(status),
@@ -286,6 +329,13 @@ function BoardViewImpl({
   const { t } = useT("issues");
   const storeGrouping = useViewStore((s) => s.grouping);
   const sortBy = useViewStore((s) => s.sortBy);
+  const priorityFilters = useViewStore((s) => s.priorityFilters);
+  const priorityNegated = useViewStore((s) => s.negatedFilters.includes("priority"));
+  const advancedFilterActive = useViewStore((s) => s.advancedFilter != null);
+  const visiblePriorities = useMemo(
+    () => boardVisiblePriorities(priorityFilters, priorityNegated, advancedFilterActive),
+    [advancedFilterActive, priorityFilters, priorityNegated],
+  );
   const boardWsId = useWorkspaceId();
   const catalog = useIssueStatuses(boardWsId);
   const labelOf = useStatusLabel(boardWsId);
@@ -461,6 +511,8 @@ function BoardViewImpl({
           projectMap,
           noAssigneeLabel: t(($) => $.filters.no_assignee),
           noValueLabel: t(($) => $.board.no_value),
+          visiblePriorities,
+          priorityLabel: (priority) => t(($) => $.priority[priority]),
           ...projectColumnLabels,
         });
       return built.map((group) => ({
@@ -468,7 +520,7 @@ function BoardViewImpl({
         totalCount: groupPagination?.[group.id]?.total ?? group.totalCount,
       }));
     },
-    [hydratedAssigneeGroups, hydratedProjectGroups, issues, visibleStatuses, grouping, getActorName, groupingProperty, projectMap, projectColumnLabels, groupPagination, t],
+    [hydratedAssigneeGroups, hydratedProjectGroups, issues, visibleStatuses, grouping, getActorName, groupingProperty, projectMap, projectColumnLabels, groupPagination, visiblePriorities, t],
   );
   const groupIds = useMemo(
     () => new Set(groups.map((group) => group.id)),

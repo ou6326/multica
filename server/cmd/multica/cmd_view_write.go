@@ -39,9 +39,9 @@ var (
 	}
 	viewVisibilities      = []string{"private", "workspace"}
 	viewModes             = []string{"board", "list", "table", "gantt", "swimlane"}
-	viewGroupings         = []string{"status", "assignee", "project"}
-	viewTableGroupings    = []string{"none", "status", "assignee", "project"}
-	viewSwimlaneGroupings = []string{"parent", "project", "assignee"}
+	viewGroupings         = []string{"status", "assignee", "project", "priority"}
+	viewTableGroupings    = []string{"none", "status", "assignee", "project", "priority"}
+	viewSwimlaneGroupings = []string{"parent", "project", "assignee", "priority"}
 	viewGanttZooms        = []string{"day", "week", "month"}
 	viewSortFields        = []string{"position", "status", "priority", "start_date", "due_date", "created_at", "updated_at", "title"}
 	viewRelations         = []string{"assigned", "created", "my_agents", "subscribed"}

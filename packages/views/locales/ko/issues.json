@@ -338,6 +338,7 @@
     "group_assignee": "담당자",
     "group_parent": "상위 태스크",
     "group_project": "프로젝트",
+    "group_priority": "우선순위",
     "sort_manual": "수동",
     "sort_status": "상태",
     "sort_priority": "우선순위",

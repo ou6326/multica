@@ -345,6 +345,7 @@
     "group_assignee": "Responsável",
     "group_parent": "Tarefa principal",
     "group_project": "Projeto",
+    "group_priority": "Prioridade",
     "sort_manual": "Manual",
     "sort_status": "Status",
     "sort_priority": "Prioridade",

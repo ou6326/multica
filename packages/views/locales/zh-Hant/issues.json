@@ -338,6 +338,7 @@
     "group_assignee": "負責人",
     "group_parent": "父級任務",
     "group_project": "專案",
+    "group_priority": "優先順序",
     "sort_manual": "手動",
     "sort_status": "狀態",
     "sort_priority": "優先順序",

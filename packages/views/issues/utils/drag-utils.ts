@@ -4,14 +4,14 @@ import {
   closestCenter,
   type CollisionDetection,
 } from "@dnd-kit/core";
-import type { Issue, IssueAssigneeType, IssueStatus, UpdateIssueRequest } from "@multica/core/types";
+import type { Issue, IssueAssigneeType, IssuePriority, IssueStatus, UpdateIssueRequest } from "@multica/core/types";
 import type { IssueGrouping } from "@multica/core/issues/stores/view-store";
 import { propertyIdFromViewKey } from "@multica/core/issues/stores/view-store";
 import type { BoardColumnGroup } from "../components/board-column";
 
 export type DragMoveTargetUpdates = Pick<
   UpdateIssueRequest,
-  "status" | "assignee_type" | "assignee_id" | "project_id" | "position" | "stop_previous_assignee_runs"
+  "status" | "assignee_type" | "assignee_id" | "project_id" | "priority" | "position" | "stop_previous_assignee_runs"
 >;
 
 export type DragMoveUpdates = DragMoveTargetUpdates & {
@@ -70,6 +70,11 @@ export function projectGroupId(projectId: string | null): string {
   return `project:${projectId ?? "none"}`;
 }
 
+/** Mirrors the server's priority group key (`priority:<value>`). */
+export function priorityGroupId(priority: IssuePriority): string {
+  return `priority:${priority}`;
+}
+
 export function getIssueGroupId(
   issue: Issue,
   grouping: IssueGrouping,
@@ -78,6 +83,7 @@ export function getIssueGroupId(
   // Column identity is the exact status key, including custom statuses.
   if (grouping === "status") return statusGroupId(issue.status);
   if (grouping === "project") return projectGroupId(issue.project_id ?? null);
+  if (grouping === "priority") return priorityGroupId(issue.priority ?? "none");
   const propertyId = propertyIdFromViewKey(grouping);
   if (propertyId) {
     const value = issue.properties?.[propertyId];
@@ -173,6 +179,9 @@ export function issueMatchesGroup(issue: Issue, group: BoardColumnGroup): boolea
   if (group.projectId !== undefined) {
     return (issue.project_id ?? null) === group.projectId;
   }
+  if (group.priority !== undefined) {
+    return (issue.priority ?? "none") === group.priority;
+  }
   return (
     (issue.assignee_type ?? null) === (group.assigneeType ?? null) &&
     (issue.assignee_id ?? null) === (group.assigneeId ?? null)
@@ -183,7 +192,7 @@ export function getMoveUpdates(
   group: BoardColumnGroup,
   position: number,
   /** Same-key reordering must not emit a status write or trigger automation. */
-  issue?: Pick<Issue, "status" | "status_category">,
+  issue?: Pick<Issue, "status" | "status_category"> & Partial<Pick<Issue, "priority">>,
 ): DragMoveTargetUpdates {
   if (group.status) {
     const keepsStatus =
@@ -197,6 +206,11 @@ export function getMoveUpdates(
   if (group.propertyId !== undefined) return { position };
   if (group.projectId !== undefined) {
     return { project_id: group.projectId, position };
+  }
+  if (group.priority !== undefined) {
+    // Same-priority reordering must not emit a priority write.
+    if (issue?.priority === group.priority) return { position };
+    return { priority: group.priority, position };
   }
   return {
     assignee_type: group.assigneeType ?? null,

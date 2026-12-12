@@ -338,6 +338,7 @@
     "group_assignee": "负责人",
     "group_parent": "父任务",
     "group_project": "项目",
+    "group_priority": "优先级",
     "sort_manual": "手动",
     "sort_status": "状态",
     "sort_priority": "优先级",

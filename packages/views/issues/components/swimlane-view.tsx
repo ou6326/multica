@@ -29,6 +29,7 @@ import { toast } from "sonner";
 import type {
   Issue,
   IssueAssigneeType,
+  IssuePriority,
   IssueStatus,
   IssueTableGroupDescriptor,
   Project,
@@ -53,7 +54,8 @@ import {
   DropdownMenuItem,
 } from "@multica/ui/components/ui/dropdown-menu";
 import { sortIssues } from "../utils/sort";
-import { BUILT_IN_STATUS_ORDER, STATUS_CONFIG } from "@multica/core/issues/config";
+import { BUILT_IN_STATUS_ORDER, PRIORITY_ORDER, STATUS_CONFIG } from "@multica/core/issues/config";
+import { PriorityIcon } from "./priority-icon";
 import { DraggableBoardCard, BoardCardContent } from "./board-card";
 import { createIssueDropAnimation, ISSUE_DRAG_OVERLAY_CLASS } from "./drag-drop-animation";
 import { StatusIcon } from "./status-icon";
@@ -102,6 +104,7 @@ type SwimLaneMoveTargetUpdates = Pick<
   | "project_id"
   | "assignee_type"
   | "assignee_id"
+  | "priority"
   | "status"
   | "position"
 >;
@@ -241,6 +244,8 @@ interface LaneGroup {
   project: Project | null;
   /** Actor (assignee grouping only) — drives the avatar in the header. */
   actor: { type: IssueAssigneeType; id: string } | null;
+  /** Priority (priority grouping only) — drives the icon in the header. */
+  priority?: IssuePriority;
   /** Whether this lane owns `issue`. */
   matches: (issue: Issue) => boolean;
   /**
@@ -477,6 +482,64 @@ function buildAssigneeLanes(
   ];
 }
 
+function priorityLane(
+  priority: IssuePriority,
+  title: string,
+  total?: number,
+  serverCellKeys?: Partial<Record<IssueStatus, string>>,
+): LaneGroup {
+  return {
+    key: `priority:${priority}`,
+    rawId: priority,
+    // Not pinned: "No priority" belongs at the bottom, after Low, not on top
+    // like the other groupings' no-X lanes.
+    isPinned: false,
+    isOrphan: false,
+    title,
+    identifier: "",
+    parentIssue: null,
+    project: null,
+    actor: null,
+    priority,
+    matches: (issue) => (issue.priority ?? "none") === priority,
+    moveUpdates: { priority },
+    total,
+    serverCellKeys,
+  };
+}
+
+/** Sort lanes by a stored manual order, else by the given default rank. */
+function orderLanes(lanes: LaneGroup[], storedOrder: string[], rank: (lane: LaneGroup) => number): LaneGroup[] {
+  const orderIndex = new Map<string, number>();
+  storedOrder.forEach((rawId, index) => orderIndex.set(rawId, index));
+  return lanes.toSorted((a, b) => {
+    const ai = orderIndex.get(a.rawId);
+    const bi = orderIndex.get(b.rawId);
+    if (ai !== undefined && bi !== undefined) return ai - bi;
+    if (ai !== undefined) return -1;
+    if (bi !== undefined) return 1;
+    return rank(a) - rank(b);
+  });
+}
+
+/**
+ * Build priority-grouping lanes: one lane per priority that has visible
+ * cards, most urgent first (urgent → no priority), matching the server's
+ * priority group order.
+ */
+function buildPriorityLanes(
+  visibleIssues: Issue[],
+  storedOrder: string[],
+  priorityLabel: (priority: IssuePriority) => string,
+): LaneGroup[] {
+  const present = new Set<IssuePriority>();
+  for (const issue of visibleIssues) present.add(issue.priority ?? "none");
+  const lanes = PRIORITY_ORDER.filter((priority) => present.has(priority)).map(
+    (priority) => priorityLane(priority, priorityLabel(priority)),
+  );
+  return orderLanes(lanes, storedOrder, (lane) => PRIORITY_ORDER.indexOf(lane.priority ?? "none"));
+}
+
 function buildServerLanes(
   descriptors: readonly IssueTableGroupDescriptor[],
   grouping: SwimlaneGrouping,
@@ -489,6 +552,7 @@ function buildServerLanes(
     otherParents: string;
     noProject: string;
     noAssignee: string;
+    priority: (priority: IssuePriority) => string;
   },
 ): LaneGroup[] {
   const visibleStatusSet = new Set(visibleStatuses);
@@ -565,6 +629,9 @@ function buildServerLanes(
         total: descriptor.count,
         serverCellKeys,
       }];
+    }
+    if (grouping === "priority" && value.kind === "priority") {
+      return [priorityLane(value.priority, labels.priority(value.priority), descriptor.count, serverCellKeys)];
     }
     if (grouping === "parent" && value.kind === "parent") {
       const rawId = value.parent_id ?? NONE_LANE_ID;
@@ -718,6 +785,7 @@ function SwimLaneViewImpl({
       otherParents: t(($) => $.swimlane.other_parents),
       noProject: t(($) => $.swimlane.no_project),
       noAssignee: t(($) => $.swimlane.no_assignee),
+      priority: (priority: IssuePriority) => t(($) => $.priority[priority]),
     }),
     [t],
   );
@@ -837,6 +905,9 @@ function SwimLaneViewImpl({
     }
     if (swimlaneGrouping === "assignee") {
       return buildAssigneeLanes(issues, getActorName, swimlaneOrder, laneLabels);
+    }
+    if (swimlaneGrouping === "priority") {
+      return buildPriorityLanes(issues, swimlaneOrder, laneLabels.priority);
     }
     // Discovery uses `mergedIssues` so batch-fetched grandchildren can
     // promote their parents to lane headers. Metadata uses `laneSourceIssues`
@@ -1750,6 +1821,7 @@ function DraggableSwimLane({
             />
           )}
           {lane.project && <ProjectIcon project={lane.project} size="sm" />}
+          {lane.priority && <PriorityIcon priority={lane.priority} />}
           {lane.actor && (
             <ActorAvatar
               actorType={lane.actor.type}

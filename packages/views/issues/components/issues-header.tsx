@@ -2062,15 +2062,17 @@ export function IssueDisplayControls({
   );
   const hasActiveFilters = activeFilterCount > 0;
 
-  const GROUPING_LABEL_KEY: Record<typeof GROUPING_OPTIONS[number]["value"], "group_status" | "group_assignee" | "group_project"> = {
+  const GROUPING_LABEL_KEY: Record<typeof GROUPING_OPTIONS[number]["value"], "group_status" | "group_assignee" | "group_project" | "group_priority"> = {
     status: "group_status",
     assignee: "group_assignee",
     project: "group_project",
+    priority: "group_priority",
   };
-  const SWIMLANE_GROUPING_LABEL_KEY: Record<SwimlaneGrouping, "group_parent" | "group_project" | "group_assignee"> = {
+  const SWIMLANE_GROUPING_LABEL_KEY: Record<SwimlaneGrouping, "group_parent" | "group_project" | "group_assignee" | "group_priority"> = {
     parent: "group_parent",
     project: "group_project",
     assignee: "group_assignee",
+    priority: "group_priority",
   };
   const CARD_PROPERTY_LABEL_KEY: Record<typeof CARD_PROPERTY_OPTIONS[number]["key"], "card_priority" | "card_description" | "card_assignee" | "card_start_date" | "card_due_date" | "card_project" | "card_labels" | "card_child_progress" | "card_pull_requests"> = {
     priority: "card_priority",
@@ -2114,7 +2116,9 @@ export function IssueDisplayControls({
         ? t(($) => $.table.columns.assignee)
         : effectiveTableGrouping === "project"
           ? t(($) => $.table.columns.project)
-          : t(($) => $.table.group_none);
+          : effectiveTableGrouping === "priority"
+            ? t(($) => $.table.columns.priority)
+            : t(($) => $.table.group_none);
   const viewToggleIndicatorId = useId();
   const prefersReducedMotion = useReducedMotion();
   const viewToggleTransition = prefersReducedMotion ? { duration: 0 } : UI_INDICATOR_SPRING;
@@ -2316,6 +2320,7 @@ export function IssueDisplayControls({
                       { value: "status", label: t(($) => $.table.columns.status) },
                       { value: "assignee", label: t(($) => $.table.columns.assignee) },
                       { value: "project", label: t(($) => $.table.columns.project) },
+                      { value: "priority", label: t(($) => $.table.columns.priority) },
                       ...tableGroupableProperties.map((p) => ({
                         value: `property:${p.id}`,
                         label: p.name,
@@ -2335,6 +2340,7 @@ export function IssueDisplayControls({
                         <SelectItem value="status">{t(($) => $.table.columns.status)}</SelectItem>
                         <SelectItem value="assignee">{t(($) => $.table.columns.assignee)}</SelectItem>
                         <SelectItem value="project">{t(($) => $.table.columns.project)}</SelectItem>
+                        <SelectItem value="priority">{t(($) => $.table.columns.priority)}</SelectItem>
                         {tableGroupableProperties.map((property) => (
                           <SelectItem key={property.id} value={`property:${property.id}`}>
                             <PropertyIcon property={property} className="size-3.5 text-caption" />
