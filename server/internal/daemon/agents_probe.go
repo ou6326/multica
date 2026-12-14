@@ -16,6 +16,7 @@ import (
 
 	"github.com/multica-ai/multica/server/internal/daemon/processtree"
 	"github.com/multica-ai/multica/server/pkg/agent"
+	"github.com/multica-ai/multica/server/pkg/consolewindow"
 )
 
 // shellResolveTTL bounds how long one login-shell PATH resolution is reused
@@ -505,6 +506,7 @@ func probeDshMulticaProfile(ctx context.Context, executablePath string) dshProbe
 	ctx, cancel := context.WithTimeout(parent, dshProbeTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, executablePath, "--profile", dshMulticaProfileName, "--probe")
+	consolewindow.Hide(cmd)
 	// processtree, not cmd.Output: `--probe` boots a whole DSH profile, so the
 	// process it starts is a tree. Killing only the direct child leaves
 	// grandchildren holding the stdout pipe open — which is both a leaked

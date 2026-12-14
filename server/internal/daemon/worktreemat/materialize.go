@@ -14,6 +14,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/multica-ai/multica/server/pkg/consolewindow"
 )
 
 const (
@@ -362,6 +364,7 @@ func isGitIgnored(ctx context.Context, repoDir, rel string, isDir bool) bool {
 	cmdCtx, cancel := context.WithTimeout(ctx, gitCheckTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(cmdCtx, "git", "-C", repoDir, "check-ignore", "-q", "--no-index", "--", probe)
+	consolewindow.Hide(cmd)
 	if cmd.Run() == nil {
 		return true
 	}
@@ -369,6 +372,7 @@ func isGitIgnored(ctx context.Context, repoDir, rel string, isDir bool) bool {
 		cmdCtx2, cancel2 := context.WithTimeout(ctx, gitCheckTimeout)
 		defer cancel2()
 		cmd2 := exec.CommandContext(cmdCtx2, "git", "-C", repoDir, "check-ignore", "-q", "--no-index", "--", rel)
+		consolewindow.Hide(cmd2)
 		return cmd2.Run() == nil
 	}
 	return false
@@ -378,6 +382,7 @@ func hasGitTrackedFiles(ctx context.Context, repoDir, rel string) bool {
 	cmdCtx, cancel := context.WithTimeout(ctx, gitCheckTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(cmdCtx, "git", "-C", repoDir, "ls-files", "--", rel)
+	consolewindow.Hide(cmd)
 	out, err := cmd.Output()
 	if err != nil {
 		// Fail closed: if git ls-files fails, refuse to materialize.
@@ -390,6 +395,7 @@ func resolveLinksManifestPath(ctx context.Context, worktreeRoot string) string {
 	cmdCtx, cancel := context.WithTimeout(ctx, gitCheckTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(cmdCtx, "git", "-C", worktreeRoot, "rev-parse", "--git-dir")
+	consolewindow.Hide(cmd)
 	out, err := cmd.Output()
 	if err != nil {
 		return ""

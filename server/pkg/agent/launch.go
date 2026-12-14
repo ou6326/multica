@@ -213,6 +213,12 @@ func (c Command) miseVersionProbeEnv(ctx context.Context) ([]string, error) {
 // its own cmd.Cancel after construction and wins; claude, dsh and deveco do,
 // because they drive SIGTERM → grace → SIGKILL themselves.
 func newRuntimeCmd(cmd *exec.Cmd) *exec.Cmd {
+	// Every runtime process, probes included (`agy --help`, `which`, a
+	// `--version` check), starts with a hidden console. The daemon has no
+	// console of its own, so a probe that skipped this flashed a terminal
+	// window on Windows. Backends that also call hideAgentWindow are unaffected:
+	// it only sets the same flags again.
+	hideAgentWindow(cmd)
 	configureProcessGroup(cmd)
 	cmd.Cancel = func() error {
 		signalProcessGroup(cmd, syscall.SIGKILL)
