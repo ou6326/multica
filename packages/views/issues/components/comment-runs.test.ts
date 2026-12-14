@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import type { AgentTask, TimelineEntry } from "@multica/core/types";
-import { commentRunOutput, buildCommentRunView, isRunFailureNotice, orderThreadWithRuns, orderTimelineWithRuns, type CommentRun } from "./comment-runs";
+import { commentRunOutput, buildCommentRunView, isRunFailureNotice, isThreadRunActivity, orderThreadWithRuns, orderTimelineWithRuns, threadRunIndex, type CommentRun } from "./comment-runs";
 import { collectThreadReplies } from "./thread-utils";
 
 const groupCommentRuns = (...args: Parameters<typeof buildCommentRunView>) => buildCommentRunView(...args).runs;
@@ -691,5 +691,38 @@ describe("orderThreadWithRuns", () => {
     );
     expect(view.runs.get(root.id)?.map((r) => r.task.id)).toEqual(["rec-same"]);
     expect(view.standaloneRuns.map((r) => r.task.id)).toEqual(["rec-cross"]);
+  });
+});
+
+describe("isThreadRunActivity", () => {
+  function activity(id: string, action: string, details?: Record<string, unknown>, created_at = "2026-09-07T00:03:00Z"): TimelineEntry {
+    return { id, type: "activity", actor_type: "agent", actor_id: "agent", action, details, created_at };
+  }
+  const root = comment("root");
+  const failed = task("failed", { status: "failed", completed_at: "2026-09-07T00:03:01Z", trigger_comment_id: root.id, delivered_comment_ids: [root.id] });
+  const retry = task("retry", { status: "running", parent_task_id: failed.id, trigger_comment_id: root.id, delivered_comment_ids: [root.id] });
+  const index = threadRunIndex(buildCommentRunView([failed, retry], [root]).runs);
+
+  it("indexes every run that renders inside a thread", () => {
+    expect([...index.ids].sort()).toEqual(["failed", "retry"]);
+  });
+
+  it("drops failed and re-ran entries that name a thread run", () => {
+    expect(isThreadRunActivity(activity("a1", "task_failed", { task_id: failed.id }), index)).toBe(true);
+    expect(isThreadRunActivity(activity("a2", "task_rerun", { task_id: retry.id, agent_id: "agent" }, "2026-09-07T00:05:00Z"), index)).toBe(true);
+  });
+
+  it("matches an older outcome entry without a task_id by agent, outcome and end time", () => {
+    expect(isThreadRunActivity(activity("a1", "task_failed", {}), index)).toBe(true);
+    expect(isThreadRunActivity(activity("a2", "task_failed", {}, "2026-09-07T00:09:00Z"), index)).toBe(false);
+    expect(isThreadRunActivity(activity("a3", "task_completed", {}), index)).toBe(false);
+    expect(isThreadRunActivity({ ...activity("a4", "task_failed", {}), actor_id: "other" }, index)).toBe(false);
+  });
+
+  it("keeps entries for other runs and other actions", () => {
+    expect(isThreadRunActivity(activity("a1", "task_failed", { task_id: "elsewhere" }), index)).toBe(false);
+    expect(isThreadRunActivity(activity("a2", "task_rerun", {}), index)).toBe(false);
+    expect(isThreadRunActivity(activity("a3", "status_changed", { task_id: failed.id }), index)).toBe(false);
+    expect(isThreadRunActivity(comment("c1", { details: { task_id: failed.id } }), index)).toBe(false);
   });
 });

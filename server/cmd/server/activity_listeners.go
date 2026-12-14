@@ -453,6 +453,15 @@ func handleTaskActivity(ctx context.Context, bus *events.Bus, queries *db.Querie
 		return
 	}
 
+	// Name the run, so the timeline can leave out an entry for a run it
+	// already shows inside a comment thread. Older entries have no task_id.
+	details := []byte("{}")
+	if taskID, _ := payload["task_id"].(string); taskID != "" {
+		if b, err := json.Marshal(map[string]string{"task_id": taskID}); err == nil {
+			details = b
+		}
+	}
+
 	activity, err := queries.CreateActivity(ctx, db.CreateActivityParams{
 		ID:          dbid.NewV7(),
 		WorkspaceID: issue.WorkspaceID,
@@ -460,7 +469,7 @@ func handleTaskActivity(ctx context.Context, bus *events.Bus, queries *db.Querie
 		ActorType:   util.StrToText("agent"),
 		ActorID:     parseUUID(agentID),
 		Action:      action,
-		Details:     []byte("{}"),
+		Details:     details,
 	})
 	if err != nil {
 		slog.Error("activity: failed to record task activity",

@@ -37,6 +37,50 @@ export function isQuietRun(run: CommentRun): boolean {
   return run.task.status === "completed" && !run.hasReply && !run.anchorCommentId && !commentRunOutput(run.task);
 }
 
+/** Lifecycle entries that only restate a run's outcome or its restart. */
+const RUN_LIFECYCLE_ACTIONS = new Set(["task_completed", "task_failed", "task_cancelled", "task_rerun"]);
+const OUTCOME_STATUS: Record<string, AgentTask["status"]> = {
+  task_completed: "completed",
+  task_failed: "failed",
+  task_cancelled: "cancelled",
+};
+/** How far apart a run's end and its outcome entry can be and still match. */
+const OUTCOME_MATCH_MS = 10_000;
+
+export interface ThreadRunIndex {
+  ids: ReadonlySet<string>;
+  tasks: readonly AgentTask[];
+}
+
+/** Every run that renders inside a comment thread. */
+export function threadRunIndex(runs: ReadonlyMap<string, readonly CommentRun[]>): ThreadRunIndex {
+  const tasks: AgentTask[] = [];
+  for (const rows of runs.values()) for (const run of rows) tasks.push(run.task);
+  return { ids: new Set(tasks.map((task) => task.id)), tasks };
+}
+
+/**
+ * A run's lifecycle entry ("failed", "re-ran") whose run already shows inside
+ * a comment thread. The thread card carries that run's status and its retry,
+ * so a second copy in a process block below the card reads as a summary that
+ * slipped out of it. Outcome entries written before they named their run are
+ * matched by agent, outcome and end time; anything unmatched stays.
+ */
+export function isThreadRunActivity(entry: TimelineEntry, threadRuns: ThreadRunIndex): boolean {
+  if (entry.type !== "activity" || !entry.action || !RUN_LIFECYCLE_ACTIONS.has(entry.action)) return false;
+  const taskId = entry.details?.task_id;
+  if (typeof taskId === "string" && taskId) return threadRuns.ids.has(taskId);
+  const status = OUTCOME_STATUS[entry.action];
+  if (!status || entry.actor_type !== "agent") return false;
+  const at = Date.parse(entry.created_at);
+  if (Number.isNaN(at)) return false;
+  return threadRuns.tasks.some((task) => {
+    if (task.status !== status || task.agent_id !== entry.actor_id || !task.completed_at) return false;
+    const ended = Date.parse(task.completed_at);
+    return !Number.isNaN(ended) && Math.abs(ended - at) <= OUTCOME_MATCH_MS;
+  });
+}
+
 export function isActiveCommentRun(task: AgentTask): boolean {
   return ["queued", "dispatched", "waiting_local_directory", "running"].includes(task.status);
 }
