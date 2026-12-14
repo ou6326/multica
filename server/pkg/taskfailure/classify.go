@@ -372,12 +372,16 @@ func classifyAgentErrorText(lower string) Reason {
 	//    we approximate with both substrings present, which captures
 	//    typical phrasings like "model X not found" and "the requested
 	//    model was not found".
+	//    The antigravity backend rejects a --model its `agy models` catalog
+	//    does not list before launching agy at all, so the run has no
+	//    transcript and this label plus the raw error are all the user sees.
 	case strings.Contains(lower, "model") && strings.Contains(lower, "not found"),
 		containsAny(lower,
 			"unknown model",
 			"selected model",
 			"http 404",
 			"404 page not found",
+			"is not available from `agy models`",
 		):
 		return ReasonAgentModelNotFoundOrUnavailable
 

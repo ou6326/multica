@@ -140,6 +140,7 @@ func TestClassifyRules(t *testing.T) {
 		{"model not found phrase", "the model was not found in this account", ReasonAgentModelNotFoundOrUnavailable},
 		{"unknown model", "unknown model 'foo-1.0'", ReasonAgentModelNotFoundOrUnavailable},
 		{"selected model", "the selected model is no longer supported", ReasonAgentModelNotFoundOrUnavailable},
+		{"antigravity model not in agy models", "antigravity model \"hydrogen\" is not available from `agy models`; pick one of: gemini-4-neon-high, gemini-4-neon-low", ReasonAgentModelNotFoundOrUnavailable},
 		{"http 404", "HTTP 404: model endpoint not registered", ReasonAgentModelNotFoundOrUnavailable},
 		{"404 page not found", "404 page not found", ReasonAgentModelNotFoundOrUnavailable},
 

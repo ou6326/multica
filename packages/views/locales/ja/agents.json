@@ -695,6 +695,7 @@
     "copied": "コピーしました",
     "waiting_events": "イベントを待機中...",
     "no_data": "記録された実行データがありません。",
+    "no_data_failed": "エージェントが何も記録する前に実行が失敗しました。",
     "sort_chronological": "古い順",
     "sort_newest_first": "新しい順",
     "show_all": "すべて表示",
