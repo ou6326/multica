@@ -793,6 +793,11 @@
     "add_reaction": "Añadir reacción",
     "collapse_thread": "Plegar conversación",
     "expand_thread": "Desplegar conversación",
+    "collapsed_runs": {
+      "label": "Ejecuciones en este hilo",
+      "earlier_one": "{{count}} ejecución anterior",
+      "earlier_other": "{{count}} ejecuciones anteriores"
+    },
     "delete_title": "Eliminar comentario",
     "delete_desc": "Este comentario se eliminará permanentemente. No se puede deshacer.",
     "delete_desc_with_replies": "Este comentario y todas sus respuestas se eliminarán permanentemente. No se puede deshacer.",

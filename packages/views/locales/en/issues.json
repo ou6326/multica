@@ -814,6 +814,11 @@
     "add_reaction": "Add reaction",
     "collapse_thread": "Collapse thread",
     "expand_thread": "Expand thread",
+    "collapsed_runs": {
+      "label": "Runs in this thread",
+      "earlier_one": "{{count}} earlier run",
+      "earlier_other": "{{count}} earlier runs"
+    },
     "delete_title": "Delete comment",
     "delete_desc": "This comment will be permanently deleted. This cannot be undone.",
     "delete_desc_with_replies": "This comment and all its replies will be permanently deleted. This cannot be undone.",

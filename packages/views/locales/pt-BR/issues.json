@@ -814,6 +814,11 @@
     "add_reaction": "Adicionar reação",
     "collapse_thread": "Recolher thread",
     "expand_thread": "Expandir thread",
+    "collapsed_runs": {
+      "label": "Execuções nesta conversa",
+      "earlier_one": "{{count}} execução anterior",
+      "earlier_other": "{{count}} execuções anteriores"
+    },
     "delete_title": "Excluir comentário",
     "delete_desc": "Este comentário será excluído permanentemente. Esta ação não pode ser desfeita.",
     "delete_desc_with_replies": "Este comentário e todas as suas respostas serão excluídos permanentemente. Esta ação não pode ser desfeita.",

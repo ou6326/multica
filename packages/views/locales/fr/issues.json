@@ -814,6 +814,11 @@
     "add_reaction": "Ajouter une réaction",
     "collapse_thread": "Replier le fil",
     "expand_thread": "Développer le fil",
+    "collapsed_runs": {
+      "label": "Exécutions de ce fil",
+      "earlier_one": "{{count}} exécution précédente",
+      "earlier_other": "{{count}} exécutions précédentes"
+    },
     "delete_title": "Supprimer le commentaire",
     "delete_desc": "Ce commentaire sera définitivement supprimé. Cette action est irréversible.",
     "delete_desc_with_replies": "Ce commentaire et toutes ses réponses seront définitivement supprimés. Cette action est irréversible.",
