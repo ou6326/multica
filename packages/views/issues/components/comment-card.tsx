@@ -1872,10 +1872,11 @@ function CommentCardImpl({
             </div>
           </StickyHeaderShell>
 
-        {/* A collapsed thread keeps its runs in view: who ran, how it ended,
-            and the start of what each one said. */}
+        {/* A collapsed thread keeps its runs in view as a timeline under the
+            author's avatar: who ran, how it ended, and the start of what each
+            one said. */}
         {!open && !deleted && runs.length > 0 && (
-          <CollapsedRunSummary runs={runs} replies={allNestedReplies} className="-mt-1.5 px-4 pb-3 pl-12 max-md:px-3" />
+          <CollapsedRunSummary runs={runs} replies={allNestedReplies} className="-mt-1 px-4 pb-3 max-md:px-3" />
         )}
 
         {/* Root comment body. Avoid Base UI's Panel here: every mounted panel
