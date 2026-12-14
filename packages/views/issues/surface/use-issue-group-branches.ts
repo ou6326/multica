@@ -119,6 +119,8 @@ function issueMatchesDescriptor(
       return issue.project_id === owner.project_id;
     case "parent":
       return issue.parent_issue_id === owner.parent_id;
+    case "priority":
+      return (issue.priority ?? "none") === owner.priority;
     case "property": {
       const propertyValue = issue.properties?.[owner.property_id];
       if (owner.value_state === "unset") return propertyValue === undefined;

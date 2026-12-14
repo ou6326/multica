@@ -11,6 +11,7 @@ import {
   getMoveUpdates,
   insertIdByPosition,
   issueMatchesGroup,
+  priorityGroupId,
   projectGroupId,
   propertyGroupId,
 } from "./drag-utils";
@@ -257,6 +258,61 @@ describe("project grouping", () => {
     ).toEqual({
       [projectGroupId("proj-1")]: ["A"],
       [projectGroupId(null)]: ["B"],
+    });
+  });
+});
+
+describe("priority grouping", () => {
+  const urgent = { id: "A", priority: "urgent", status: "todo" } as unknown as Issue;
+  const none = { id: "B", priority: "none", status: "todo" } as unknown as Issue;
+  const urgentColumn: BoardColumnGroup = {
+    id: priorityGroupId("urgent"),
+    title: "Urgent",
+    priority: "urgent",
+  };
+  const noneColumn: BoardColumnGroup = {
+    id: priorityGroupId("none"),
+    title: "No priority",
+    priority: "none",
+  };
+
+  it("priorityGroupId mirrors the server group keys", () => {
+    expect(priorityGroupId("urgent")).toBe("priority:urgent");
+    expect(priorityGroupId("none")).toBe("priority:none");
+  });
+
+  it("getIssueGroupId buckets cards by priority", () => {
+    expect(getIssueGroupId(urgent, "priority")).toBe(priorityGroupId("urgent"));
+    expect(getIssueGroupId(none, "priority")).toBe(priorityGroupId("none"));
+  });
+
+  it("issueMatchesGroup compares the card's priority", () => {
+    expect(issueMatchesGroup(urgent, urgentColumn)).toBe(true);
+    expect(issueMatchesGroup(urgent, noneColumn)).toBe(false);
+    expect(issueMatchesGroup(none, noneColumn)).toBe(true);
+  });
+
+  it("getMoveUpdates writes the column's priority on a cross-column drop", () => {
+    expect(getMoveUpdates(urgentColumn, 5, none)).toEqual({
+      priority: "urgent",
+      position: 5,
+    });
+  });
+
+  it("reordering within a priority column does not write the priority", () => {
+    expect(getMoveUpdates(urgentColumn, 5, urgent)).toEqual({ position: 5 });
+  });
+
+  it("a priority column never falls through to the unassigned-assignee update", () => {
+    expect(getMoveUpdates(noneColumn, 5, urgent)).not.toHaveProperty("assignee_type");
+  });
+
+  it("buildColumns places cards into their priority column", () => {
+    expect(
+      buildColumns([urgent, none], [urgentColumn, noneColumn], "priority"),
+    ).toEqual({
+      [priorityGroupId("urgent")]: ["A"],
+      [priorityGroupId("none")]: ["B"],
     });
   });
 });

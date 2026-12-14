@@ -345,6 +345,7 @@
     "group_assignee": "Responsável",
     "group_parent": "Tarefa principal",
     "group_project": "Projeto",
+    "group_priority": "Prioridade",
     "sort_manual": "Manual",
     "sort_status": "Status",
     "sort_priority": "Prioridade",
@@ -2254,7 +2255,18 @@
     "add_blocker_hint": "Esta tarefa começa depois que ela terminar",
     "add_blocking_hint": "Ela começa depois que esta tarefa terminar",
     "mark_duplicate_hint": "Cancela esta tarefa",
-    "blocking_picker_hint": "Selecione uma tarefa que não pode começar até que esta termine."
+    "blocking_picker_hint": "Selecione uma tarefa que não pode começar até que esta termine.",
+    "graph_open": "Ver grafo de dependências",
+    "graph_title": "Grafo de dependências",
+    "graph_title_for": "Grafo de dependências de {{identifier}}",
+    "graph_description": "Bloqueios e o que espera por eles, alguns passos nas duas direções.",
+    "graph_failed": "Não foi possível carregar o grafo de dependências.",
+    "graph_empty": "Esta tarefa não tem bloqueios nem bloqueia nada.",
+    "graph_legend_flow": "As setas vão do bloqueio para a tarefa que espera por ele.",
+    "graph_legend_stage": "De etapas",
+    "graph_legend_closed": "Bloqueio concluído",
+    "graph_truncated": "Grafo grande: os cartões tracejados não foram expandidos.",
+    "graph_unexplored": "Não expandido"
   },
   "waiting": {
     "remove": "Remover {{identifier}}",

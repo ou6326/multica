@@ -160,6 +160,7 @@ export interface MoveIssueRequest
     | "assignee_id"
     | "parent_issue_id"
     | "project_id"
+    | "priority"
     | "stop_previous_assignee_runs"
   > {
   before_id: string | null;
@@ -414,9 +415,11 @@ export type IssueTableGroupSpec =
   | { kind: "assignee" }
   | { kind: "project" }
   | { kind: "parent" }
+  /** Group by issue priority, ordered urgent → none. */
+  | { kind: "priority" }
   | {
       kind: "compound";
-      primary: "assignee" | "project" | "parent";
+      primary: "assignee" | "project" | "parent" | "priority";
       /** `status_category` folds custom statuses into their category's cell. */
       secondary: "status" | "status_category";
       /** Omit for legacy seven-value category buckets; only for status_category. */
@@ -447,6 +450,7 @@ export type IssueTableGroupValue =
   | { kind: "status"; status: string }
   | { kind: "assignee"; actor: IssueTableActorRef | null }
   | { kind: "project"; project_id: string | null }
+  | { kind: "priority"; priority: IssuePriority }
   | {
       kind: "parent";
       parent_id: string | null;

@@ -338,6 +338,7 @@
     "group_assignee": "負責人",
     "group_parent": "父級任務",
     "group_project": "專案",
+    "group_priority": "優先順序",
     "sort_manual": "手動",
     "sort_status": "狀態",
     "sort_priority": "優先順序",
@@ -2162,7 +2163,18 @@
     "add_blocker_hint": "它們結束後，本任務才開工",
     "add_blocking_hint": "本任務結束後，它們才開工",
     "mark_duplicate_hint": "本任務會被取消",
-    "blocking_picker_hint": "選擇一個要等本任務結束才能開工的任務。"
+    "blocking_picker_hint": "選擇一個要等本任務結束才能開工的任務。",
+    "graph_open": "查看相依關係圖",
+    "graph_title": "相依關係圖",
+    "graph_title_for": "{{identifier}} 的相依關係圖",
+    "graph_description": "往前與往後各展開幾層：阻擋它的任務，以及在等它的任務。",
+    "graph_failed": "相依關係圖載入失敗。",
+    "graph_empty": "這個任務沒有阻擋項，也沒有阻擋其他任務。",
+    "graph_legend_flow": "箭頭從阻擋方指向等待它的任務。",
+    "graph_legend_stage": "來自階段",
+    "graph_legend_closed": "阻擋方已結束",
+    "graph_truncated": "圖太大：虛線卡片沒有繼續展開。",
+    "graph_unexplored": "未展開"
   },
   "waiting": {
     "remove": "移除 {{identifier}}",

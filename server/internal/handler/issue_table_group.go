@@ -28,6 +28,7 @@ type issueTableGroupValueResponse struct {
 	ParentID   *string              `json:"parent_id,omitempty"`
 	Parent     *issueTableParentRef `json:"parent,omitempty"`
 	PropertyID string               `json:"property_id,omitempty"`
+	Priority   string               `json:"priority,omitempty"`
 	Value      any                  `json:"value,omitempty"`
 	ValueState string               `json:"value_state,omitempty"`
 }
@@ -113,6 +114,12 @@ func statusValueCategoryExpr(valueExpr string, customKeys map[string]string, add
 	}
 	b.WriteString(" ELSE " + valueExpr + " END")
 	return b.String()
+}
+
+// issueTablePriorityOrderExpression ranks a priority value most urgent first,
+// matching the order of the priority sort and the board's priority columns.
+func issueTablePriorityOrderExpression(valueExpr string) string {
+	return "CASE " + valueExpr + " WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 WHEN 'none' THEN 4 ELSE 5 END"
 }
 
 // statusOrderExpression ranks a category in board order.
@@ -272,6 +279,13 @@ END, ''))`,
   ''
 )) END`,
 		}, true
+	case "priority":
+		// priority is NOT NULL with a CHECK constraint, so the column itself is
+		// the group value. Groups are ordered urgent -> none in orderExpression.
+		return resolvedIssueTableGroup{
+			kind:      "priority",
+			groupExpr: "i.priority",
+		}, true
 	case "parent":
 		// The sort key reads the parent's title, so it is built per request in
 		// sortExpression, where the viewer's hidden projects are known.
@@ -285,7 +299,7 @@ END, ''))`,
 			return resolvedIssueTableGroup{}, false
 		}
 		secondaryCategory := group.Secondary == "status_category"
-		if group.Primary != "assignee" && group.Primary != "project" && group.Primary != "parent" {
+		if group.Primary != "assignee" && group.Primary != "project" && group.Primary != "parent" && group.Primary != "priority" {
 			writeIssueTableUnsupportedGroup(w, "primary_group_unsupported", "This primary group is not supported.")
 			return resolvedIssueTableGroup{}, false
 		}
@@ -518,6 +532,8 @@ func (group resolvedIssueTableGroup) orderExpression(addArg func(any) string) st
 		return "CASE WHEN group_value = '__no_project__' THEN 0 ELSE 1 END"
 	case "parent":
 		return "CASE WHEN group_value = '__no_parent__' THEN 0 ELSE 1 END"
+	case "priority":
+		return issueTablePriorityOrderExpression("group_value")
 	case "property":
 		if group.propertyType == "select" {
 			ref := addArg(group.activeOptionOrder)
@@ -661,6 +677,12 @@ func (group resolvedIssueTableGroup) descriptor(raw string, count int64, context
 		}
 		descriptor.Key = "project:" + raw
 		descriptor.Value.ProjectID = &raw
+	case "priority":
+		if !issueTableContainsString(validIssuePriorities, raw) {
+			return descriptor, fmt.Errorf("unexpected priority group value %q", raw)
+		}
+		descriptor.Key = "priority:" + raw
+		descriptor.Value = issueTableGroupValueResponse{Kind: "priority", Priority: raw}
 	case "parent":
 		descriptor.Value.Kind = "parent"
 		if raw == "__no_parent__" {
@@ -842,6 +864,13 @@ func (group resolvedIssueTableGroup) predicate(w http.ResponseWriter, key string
 			return "", false
 		}
 		return fmt.Sprintf("i.parent_issue_id = %s::uuid", addArg(id)), true
+	case "priority":
+		priority, found := strings.CutPrefix(key, "priority:")
+		if !found || !issueTableContainsString(validIssuePriorities, priority) {
+			writeError(w, http.StatusBadRequest, "invalid group_key")
+			return "", false
+		}
+		return fmt.Sprintf("i.priority = %s::text", addArg(priority)), true
 	case "property":
 		prefix := "property:" + group.propertyID + ":"
 		if !strings.HasPrefix(key, prefix) {

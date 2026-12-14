@@ -332,6 +332,7 @@
     "group_assignee": "Asignado",
     "group_parent": "Tarea principal",
     "group_project": "Proyecto",
+    "group_priority": "Prioridad",
     "sort_manual": "Manual",
     "sort_status": "Estado",
     "sort_priority": "Prioridad",
@@ -2254,7 +2255,18 @@
     "add_blocker_hint": "Esta tarea empieza cuando termine",
     "add_blocking_hint": "Empieza cuando termine esta tarea",
     "mark_duplicate_hint": "Cancela esta tarea",
-    "blocking_picker_hint": "Selecciona una tarea que no pueda empezar hasta que termine esta."
+    "blocking_picker_hint": "Selecciona una tarea que no pueda empezar hasta que termine esta.",
+    "graph_open": "Ver grafo de dependencias",
+    "graph_title": "Grafo de dependencias",
+    "graph_title_for": "Grafo de dependencias de {{identifier}}",
+    "graph_description": "Bloqueos y lo que espera por ellos, unos pasos en ambas direcciones.",
+    "graph_failed": "No se pudo cargar el grafo de dependencias.",
+    "graph_empty": "Esta tarea no tiene bloqueos ni bloquea nada.",
+    "graph_legend_flow": "Las flechas van del bloqueo a la tarea que lo espera.",
+    "graph_legend_stage": "De etapas",
+    "graph_legend_closed": "Bloqueo terminado",
+    "graph_truncated": "Grafo grande: las tarjetas discontinuas no se expandieron.",
+    "graph_unexplored": "Sin expandir"
   },
   "waiting": {
     "remove": "Quitar {{identifier}}",

@@ -289,6 +289,7 @@ function tableGroupSpec(grouping: string): IssueTableGroupSpec {
   if (grouping === "status") return { kind: "status" };
   if (grouping === "assignee") return { kind: "assignee" };
   if (grouping === "project") return { kind: "project" };
+  if (grouping === "priority") return { kind: "priority" };
   const propertyId = propertyIdFromViewKey(grouping);
   if (propertyId) return { kind: "property", property_id: propertyId };
   return { kind: "none" };
@@ -1890,6 +1891,9 @@ export function TableView({
           return t(($) => $.swimlane.no_parent);
         }
         return value.parent?.title ?? t(($) => $.table.value_unavailable);
+      }
+      if (value.kind === "priority") {
+        return t(($) => $.priority[value.priority]);
       }
       if (value.value_state === "unset") return t(($) => $.table.no_value);
       if (value.value_state === "unavailable") {
