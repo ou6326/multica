@@ -2717,6 +2717,13 @@ func acpModelLabel(name, modelID string) string {
 	return label
 }
 
+// antigravityModelsTimeout caps one `agy models` run. The command is not a
+// purely local enumeration: on a proxied or slow network a healthy CLI was
+// measured taking 6–12s to print its catalog, so the old 10s cap cut real
+// runs short. 30s matches modelCacheRefreshTimeout, the budget a background
+// refresh already allows.
+const antigravityModelsTimeout = 30 * time.Second
+
 // discoverAntigravityModels runs `agy models` and returns the catalog the
 // installed Antigravity CLI advertises (one model record per line).
 //
@@ -2730,20 +2737,33 @@ func acpModelLabel(name, modelID string) string {
 // default. cachedDiscovery never caches empty results, so this retries on
 // the next request once the cause clears.
 func discoverAntigravityModels(ctx context.Context, runtimeCmd Command) ([]Model, error) {
+	return discoverAntigravityModelsWithin(ctx, runtimeCmd, antigravityModelsTimeout)
+}
+
+func discoverAntigravityModelsWithin(ctx context.Context, runtimeCmd Command, timeout time.Duration) ([]Model, error) {
 	if runtimeCmd.Path == "" {
 		runtimeCmd.Path = "agy"
 	}
 	if _, err := exec.LookPath(runtimeCmd.Path); err != nil {
 		return nil, nil
 	}
-	// `agy models` is a local enumeration (no network round-trip), so a
-	// short cap is plenty; keep it generous enough to absorb cold starts.
-	runCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	runCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	cmd := runtimeCmd.exec(runCtx, "models")
 	hideAgentWindow(cmd)
 	out, err := outputOwned(cmd, runtimeCmd.logger)
-	if err != nil && len(out) == 0 {
+	if err != nil {
+		// A run that timed out or exited non-zero may have printed only the
+		// first few records. That prefix looks like a complete catalog: it is
+		// non-empty, so cachedDiscovery would keep it for up to
+		// modelCacheStaleTTL and antigravityModelError would reject every
+		// real model that happened to sit past the cut. Drop it and report
+		// "unknown" instead, which leaves the check to agy itself.
+		slog.Warn("antigravity model discovery failed; ignoring its output",
+			"error", err,
+			"timed_out", errors.Is(runCtx.Err(), context.DeadlineExceeded),
+			"partial_records", len(parseAntigravityModels(string(out))),
+		)
 		return nil, nil
 	}
 	return parseAntigravityModels(string(out)), nil
