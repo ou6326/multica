@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/multica-ai/multica/server/internal/daemon/worktreemat"
+	"github.com/multica-ai/multica/server/pkg/consolewindow"
 )
 
 // Local worktree mode gives every task on a local_directory resource its own
@@ -2577,6 +2578,7 @@ func runGitEnv(dir string, extraEnv []string, args ...string) (string, error) {
 
 	full := append([]string{"-C", dir}, args...)
 	cmd := exec.CommandContext(ctx, "git", full...)
+	consolewindow.Hide(cmd)
 	if len(extraEnv) > 0 {
 		cmd.Env = append(os.Environ(), extraEnv...)
 	}
@@ -2615,6 +2617,7 @@ func runGitStdout(dir string, args ...string) (string, error) {
 
 	full := append([]string{"-C", dir}, args...)
 	cmd := exec.CommandContext(ctx, "git", full...)
+	consolewindow.Hide(cmd)
 	cmd.WaitDelay = 5 * time.Second
 	out, err := cmd.Output()
 	if err != nil {

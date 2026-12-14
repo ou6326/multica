@@ -11,6 +11,8 @@ import (
 	"os/exec"
 	"strings"
 	"time"
+
+	"github.com/multica-ai/multica/server/pkg/consolewindow"
 )
 
 // PreparationHelperArg selects the private execution-environment helper mode
@@ -135,6 +137,7 @@ func runPreparationProcess(ctx context.Context, command []string, request prepar
 	}
 
 	cmd := exec.Command(command[0], command[1:]...)
+	consolewindow.Hide(cmd)
 	controller, err := newPreparationProcessController(cmd)
 	if err != nil {
 		return nil, fmt.Errorf("execenv: create preparation process controller: %w", err)

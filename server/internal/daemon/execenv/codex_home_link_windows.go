@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+
+	"github.com/multica-ai/multica/server/pkg/consolewindow"
 )
 
 // createDirLink tries os.Symlink first (requires Developer Mode or admin on
@@ -15,7 +17,9 @@ func createDirLink(src, dst string) error {
 	if err := os.Symlink(src, dst); err == nil {
 		return nil
 	}
-	out, err := exec.Command("cmd", "/c", "mklink", "/J", dst, src).CombinedOutput()
+	cmd := exec.Command("cmd", "/c", "mklink", "/J", dst, src)
+	consolewindow.Hide(cmd)
+	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("mklink /J %s %s: %s: %w", dst, src, out, err)
 	}

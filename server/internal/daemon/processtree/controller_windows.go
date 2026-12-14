@@ -9,6 +9,7 @@ import (
 	"time"
 	"unsafe"
 
+	"github.com/multica-ai/multica/server/pkg/consolewindow"
 	"golang.org/x/sys/windows"
 )
 
@@ -48,7 +49,7 @@ func newController(cmd *exec.Cmd) (*controller, error) {
 	if cmd.SysProcAttr == nil {
 		cmd.SysProcAttr = &syscall.SysProcAttr{}
 	}
-	cmd.SysProcAttr.HideWindow = true
+	consolewindow.Hide(cmd)
 	return &controller{job: job}, nil
 }
 
