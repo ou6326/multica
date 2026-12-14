@@ -1430,7 +1430,27 @@ export function AgentTranscriptDialog({
                     })}
                   </div>
                 ) : transcriptSteps.length === 0 ? (
-                  t(($) => $.transcript.no_data)
+                  task.status === "failed" && (reasonLabel || task.error?.trim()) ? (
+                    // A run that failed before the agent produced anything
+                    // (a rejected --model, a missing CLI) has no steps, so
+                    // the reason and the diagnostic are the whole story.
+                    // Without this the body only says nothing was recorded
+                    // and the cause hides behind the Run info button.
+                    <div className="flex w-full max-w-xl flex-col items-center gap-2 text-center" data-run-failed-before-output>
+                      <span>{t(($) => $.transcript.no_data_failed)}</span>
+                      {reasonLabel && <span className="text-foreground">{reasonLabel}</span>}
+                      {task.error?.trim() && (
+                        <div className="w-full text-left">
+                          <div className="mb-1 text-caption text-muted-foreground">{t(($) => $.transcript.details_diagnostics)}</div>
+                          <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted px-3 py-2 font-mono text-caption text-foreground select-text">
+                            {redactSecrets(task.error.trim())}
+                          </pre>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    t(($) => $.transcript.no_data)
+                  )
                 ) : (
                   t(($) => $.transcript.no_matches)
                 )}

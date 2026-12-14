@@ -861,6 +861,7 @@
     "copied": "Copied",
     "waiting_events": "Waiting for events...",
     "no_data": "No execution data recorded.",
+    "no_data_failed": "The run failed before the agent recorded anything.",
     "sort_chronological": "Oldest first",
     "sort_newest_first": "Newest first",
     "show_all": "Show all",

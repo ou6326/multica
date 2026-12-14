@@ -837,6 +837,7 @@
     "copied": "已复制",
     "waiting_events": "等待事件中...",
     "no_data": "未记录执行数据。",
+    "no_data_failed": "运行在智能体记录任何内容之前就失败了。",
     "sort_chronological": "最早在前",
     "sort_newest_first": "最新在前",
     "show_all": "显示全部",

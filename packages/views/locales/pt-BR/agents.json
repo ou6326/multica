@@ -861,6 +861,7 @@
     "copied": "Copiado",
     "waiting_events": "Aguardando eventos...",
     "no_data": "Nenhum dado de execução registrado.",
+    "no_data_failed": "A execução falhou antes de o agente registrar qualquer coisa.",
     "sort_chronological": "Mais antigos primeiro",
     "sort_newest_first": "Mais recentes primeiro",
     "show_all": "Mostrar tudo",
