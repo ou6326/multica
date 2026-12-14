@@ -68,6 +68,7 @@ import { EMPTY_COMMENT_RUNS, isRunFailureNotice, orderVisibleThreadRows, type Co
 import { descriptionPreview } from "./description-preview";
 import { useCommentAnnotations } from "./use-comment-annotations";
 import { anchorCommentTopOnCollapse, CollapsibleCommentBody } from "./collapsible-comment-body";
+import { CollapsedRunSummary } from "./collapsed-run-summary";
 import { useAttachmentVersions } from "./deliverables/attachment-versions";
 import { VersionBadge } from "./deliverables/version-badge";
 import { useRunCommentMotion } from "./use-run-comment-motion";
@@ -1870,6 +1871,13 @@ function CommentCardImpl({
               </div>}
             </div>
           </StickyHeaderShell>
+
+        {/* A collapsed thread keeps its runs in view as a timeline under the
+            author's avatar: who ran, how it ended, and the start of what each
+            one said. */}
+        {!open && !deleted && runs.length > 0 && (
+          <CollapsedRunSummary runs={runs} replies={allNestedReplies} className="-mt-1 px-4 pb-3 max-md:px-3" />
+        )}
 
         {/* Root comment body. Avoid Base UI's Panel here: every mounted panel
             probes computed styles to detect animations, forcing a style

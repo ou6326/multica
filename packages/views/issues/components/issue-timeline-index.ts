@@ -2,7 +2,7 @@ import { normalizeDelegatedFailureTimeline } from "@multica/core/issues/delegate
 import type { AgentTask, TimelineEntry } from "@multica/core/types";
 import { groupTimelineWithProcess } from "../utils/process-timeline";
 import { activityLabels } from "./activity-text";
-import { buildCommentRunView, orderTimelineWithRuns, type CommentRun, type CommentRunLog } from "./comment-runs";
+import { buildCommentRunView, isThreadRunActivity, orderTimelineWithRuns, threadRunIndex, type CommentRun, type CommentRunLog } from "./comment-runs";
 import { collectThreadReplies } from "./thread-utils";
 
 // Shallow array equality by element identity. Used to reuse the previous
@@ -64,8 +64,11 @@ function buildIndex(
   // bucketed under their parent's id and rendered nested inside CommentCard.
   // No orphan rescue needed: the timeline is fetched in full, so every
   // reply's parent is always in the same array.
+  // A run shown inside a thread already carries its own outcome and retry;
+  // its lifecycle entries would repeat them below the card.
+  const threadRuns = threadRunIndex(commentRuns);
   const topLevel = displayTimeline.filter(
-    (e) => e.type === "activity" || !e.parent_id,
+    (e) => (e.type === "activity" && !isThreadRunActivity(e, threadRuns)) || (e.type !== "activity" && !e.parent_id),
   );
   const repliesByParent = new Map<string, TimelineEntry[]>();
   for (const e of displayTimeline) {

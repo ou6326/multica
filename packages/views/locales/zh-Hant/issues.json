@@ -792,6 +792,10 @@
     "add_reaction": "新增表情回應",
     "collapse_thread": "收起討論",
     "expand_thread": "展開討論",
+    "collapsed_runs": {
+      "label": "這則討論中的執行",
+      "earlier_other": "更早的 {{count}} 次執行"
+    },
     "delete_title": "刪除評論",
     "delete_desc": "這條評論會被永久刪除，無法撤銷。",
     "delete_desc_with_replies": "這條評論及其全部回覆會被永久刪除，無法撤銷。",
