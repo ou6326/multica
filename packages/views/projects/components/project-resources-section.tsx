@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  ChevronDown,
   Copy,
   FolderGit,
   FolderOpen,
@@ -1225,6 +1226,12 @@ function ExecutionModeChip({
           render={
             <button type="button" className={cn(chipClassName, "text-foreground")}>
               {badge}
+              {/* The chip is a picker, not a label: the arrow is what tells
+                  people it opens the two run modes. */}
+              <ChevronDown
+                aria-hidden
+                className="size-3 shrink-0 text-muted-foreground transition-transform in-data-[popup-open]:rotate-180"
+              />
             </button>
           }
         />
