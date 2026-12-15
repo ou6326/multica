@@ -5,6 +5,8 @@ package util
 import (
 	"syscall"
 	"unsafe"
+
+	"github.com/multica-ai/multica/server/pkg/consolewindow"
 )
 
 var (
@@ -27,7 +29,16 @@ const swHide = 0
 // the inherited hidden console only protects children started after this
 // returns. A child spawned earlier will allocate its own visible console
 // window and reintroduce the popup-flash regression from #2357.
+//
+// With no console yet, the daemon first tries a pseudoconsole: it has no
+// window at all and is never handed to Windows Terminal when that is the
+// default terminal, which a console from AllocConsole (and every hidden
+// console created per child) would be. AllocConsole stays as the fallback for
+// Windows versions without pseudoconsole support.
 func EnsureHiddenConsole() {
+	if ok, _ := consolewindow.AttachHidden(); ok {
+		return
+	}
 	if hwnd, _, _ := procGetConsoleWnd.Call(); hwnd != 0 {
 		// A console already exists. When another process is attached — the
 		// cmd/PowerShell that the user typed into, Windows Terminal's shell

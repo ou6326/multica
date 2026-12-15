@@ -11,6 +11,7 @@ import (
 	"time"
 	"unsafe"
 
+	"github.com/multica-ai/multica/server/pkg/consolewindow"
 	"golang.org/x/sys/windows"
 )
 
@@ -33,13 +34,13 @@ const createSuspended = 0x00000004
 // hideAgentWindow configures cmd to suppress the console window on Windows
 // while still giving descendant processes a hidden console to inherit.
 // Stdio pipes set via cmd.StdoutPipe/StdinPipe keep working because
-// STARTF_USESTDHANDLES takes precedence over the new console's stdio.
+// STARTF_USESTDHANDLES takes precedence over the console's stdio.
+//
+// consolewindow.Hide decides how: when the daemon sits on its windowless
+// pseudoconsole the agent inherits that, otherwise it gets a new hidden
+// console (createNewConsole). Either way it never runs console-less.
 func hideAgentWindow(cmd *exec.Cmd) {
-	if cmd.SysProcAttr == nil {
-		cmd.SysProcAttr = &syscall.SysProcAttr{}
-	}
-	cmd.SysProcAttr.HideWindow = true
-	cmd.SysProcAttr.CreationFlags |= createNewConsole
+	consolewindow.Hide(cmd)
 }
 
 // configureProcessGroup is a no-op on Windows: there is no Setpgid equivalent,
