@@ -106,7 +106,7 @@ vi.mock("../../navigation", () => ({
 // Mock issue config
 // Use the real status configuration so category fixtures cannot drift.
 
-type SwimlaneGroupingMock = "parent" | "project" | "assignee";
+type SwimlaneGroupingMock = "parent" | "project" | "assignee" | "priority";
 
 // Mock view store. The lane order and collapsed-lane fields are mutable
 // records on the captured object so tests can simulate persisted state
@@ -378,8 +378,8 @@ describe("SwimLaneView", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockViewState.swimlaneGrouping = "parent";
-    mockViewState.swimlaneOrders = { parent: [], project: [], assignee: [] };
-    mockViewState.collapsedSwimlanes = { parent: [], project: [], assignee: [] };
+    mockViewState.swimlaneOrders = { parent: [], project: [], assignee: [], priority: [] };
+    mockViewState.collapsedSwimlanes = { parent: [], project: [], assignee: [], priority: [] };
     mockViewState.priorityFilters = [];
     mockViewState.assigneeFilters = [];
     mockViewState.includeNoAssignee = false;

@@ -139,9 +139,15 @@ function workingAgentFacetValues(
 
 function primaryDescriptor(
   issue: Issue,
-  primary: "assignee" | "project" | "parent",
+  primary: "assignee" | "project" | "parent" | "priority",
   issueById: ReadonlyMap<string, Issue>,
 ): Omit<IssueTableGroupDescriptor, "count" | "secondary_groups"> {
+  if (primary === "priority") {
+    return {
+      key: `priority:${issue.priority}`,
+      value: { kind: "priority", priority: issue.priority },
+    };
+  }
   if (primary === "assignee") {
     const actor =
       issue.assignee_type && issue.assignee_id
