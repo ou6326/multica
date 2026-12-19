@@ -15,7 +15,9 @@ export type TimelineRowItem =
   | { kind: "comment"; id: string; entry: TimelineEntry }
   | { kind: "resolved-bar"; id: string; entry: TimelineEntry }
   | { kind: "activity-group"; id: string }
-  | { kind: "activity-stream"; id: string };
+  | { kind: "activity-stream"; id: string }
+  /** The row an agent's streak folds behind: one line, nothing to find. */
+  | { kind: "agent-fold"; id: string };
 
 /** What the reader has folded: resolved threads they opened, threads they collapsed. */
 export interface TimelineFolds {
@@ -95,7 +97,9 @@ export function timelineRowContent(
   folds: TimelineFolds,
 ): TimelineRowContent {
   // Process groups and the flattened activity stream have no Markdown body to find.
-  if (item.kind === "activity-group" || item.kind === "activity-stream") return { shape: "activity" };
+  if (item.kind === "activity-group" || item.kind === "activity-stream" || item.kind === "agent-fold") {
+    return { shape: "activity" };
+  }
   if (item.kind === "resolved-bar") return { shape: "resolved-bar" };
   if (item.kind === "comment") return threadContent(item.id, item.entry, threadReplies, commentRuns, folds);
   const reply = item.entry;

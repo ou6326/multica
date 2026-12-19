@@ -675,7 +675,9 @@
     "filter_comments": "僅留言",
     "filter_activity": "動態",
     "quiet_run_single": "完成了靜默執行（無留言）",
-    "quiet_runs_summary_other": "含 {{count}} 次靜默執行"
+    "quiet_runs_summary_other": "含 {{count}} 次靜默執行",
+    "agent_streak_earlier_other": "更早的 {{count}} 則",
+    "agent_streak_failed_other": "{{count}} 次出錯"
   },
   "activity": {
     "created": "建立了這個任務",

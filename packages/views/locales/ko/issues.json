@@ -675,7 +675,9 @@
     "filter_comments": "댓글",
     "filter_activity": "활동",
     "quiet_run_single": "댓글 없이 실행을 마쳤습니다",
-    "quiet_runs_summary_other": "무응답 실행 {{count}}회"
+    "quiet_runs_summary_other": "무응답 실행 {{count}}회",
+    "agent_streak_earlier_other": "이전 {{count}}개",
+    "agent_streak_failed_other": "실패 {{count}}회"
   },
   "activity": {
     "created": "이 태스크를 만들었습니다",
