@@ -416,7 +416,10 @@ export interface ThreadRunSlot {
  * written after it (MUL-7628). A run's slot is its latest comment. A run
  * still working with nothing posted stays right after the input it answers
  * — the latest one it covers — the way an active standalone run keeps its
- * enqueue slot (MUL-7632). A run whose reply is the root heads the thread
+ * enqueue slot (MUL-7632). So does a run someone cancelled before it posted
+ * anything: the cancel is the reader's act, not the run's, so moving the block
+ * to that moment would drop it below comments and runs that came after its
+ * input while it hung. A run whose reply is the root heads the thread
  * instead.
  */
 export function orderThreadWithRuns(
@@ -426,7 +429,8 @@ export function orderThreadWithRuns(
 ): (TimelineEntry | ThreadRunSlot)[] {
   const entryById = new Map([root, ...replies].map((entry) => [entry.id, entry]));
   const threadRuns = runs.filter((run) => run.anchorCommentId && !(run.hasReply && run.commentId === root.id));
-  const working = new Set(threadRuns.filter((run) => !run.hasReply && isActiveCommentRun(run.task)));
+  const working = new Set(threadRuns.filter((run) => !run.hasReply
+    && (isActiveCommentRun(run.task) || run.task.status === "cancelled")));
   const rows = orderTimelineWithRuns(replies, threadRuns.filter((run) => !working.has(run)), entryById);
   // `runs` arrive in enqueue order: each working run goes after the row that
   // shows its input (none for the root), after earlier runs on that input,
