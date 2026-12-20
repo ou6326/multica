@@ -675,7 +675,9 @@
     "filter_comments": "コメント",
     "filter_activity": "アクティビティ",
     "quiet_run_single": "コメントなしで実行しました",
-    "quiet_runs_summary_other": "コメントなし実行 {{count}} 件"
+    "quiet_runs_summary_other": "コメントなし実行 {{count}} 件",
+    "agent_streak_earlier_other": "以前の {{count}} 件",
+    "agent_streak_failed_other": "失敗 {{count}} 件"
   },
   "activity": {
     "created": "このタスクを作成しました",

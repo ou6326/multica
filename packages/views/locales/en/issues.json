@@ -690,7 +690,11 @@
     "filter_activity": "Activity",
     "quiet_run_single": "ran without commenting",
     "quiet_runs_summary_one": "{{count}} quiet run",
-    "quiet_runs_summary_other": "{{count}} quiet runs"
+    "quiet_runs_summary_other": "{{count}} quiet runs",
+    "agent_streak_earlier_one": "{{count}} earlier item",
+    "agent_streak_earlier_other": "{{count}} earlier items",
+    "agent_streak_failed_one": "{{count}} failed",
+    "agent_streak_failed_other": "{{count}} failed"
   },
   "activity": {
     "created": "created this issue",

@@ -3660,6 +3660,52 @@ describe("IssueDetail (shared)", () => {
       });
     });
 
+    it("folds an agent's earlier runs and messages behind a row above its latest run", async () => {
+      const failedRun = (id: string, at: string): AgentTask => ({
+        id, agent_id: "agent-1", runtime_id: "runtime-1", issue_id: "issue-1",
+        status: "failed", priority: 0, created_at: at, started_at: at, dispatched_at: at,
+        completed_at: at, result: null, error: "OAuth session expired", delivered_comment_ids: [],
+      });
+      const older = failedRun("0e9c1d2a-1111-4e8a-9f60-0a1b2c3d4e5f", "2026-01-18T00:00:00Z");
+      const latest = failedRun("0e9c1d2a-2222-4e8a-9f60-0a1b2c3d4e5f", "2026-01-19T00:00:00Z");
+      mockApiObj.listTasksByIssue.mockResolvedValue([older, latest]);
+
+      renderIssueDetail();
+
+      // The agent's comment and its older run fold; the latest run stays.
+      const fold = await screen.findByRole("button", { name: /2 earlier items/ });
+      expect(fold).toHaveAttribute("aria-expanded", "false");
+      expect(fold).toHaveTextContent("1 failed");
+      expect(document.getElementById(`comment-${latest.id}`)).not.toBeNull();
+      expect(document.getElementById(`comment-${older.id}`)).toBeNull();
+      expect(document.getElementById("comment-comment-2")).toBeNull();
+
+      fireEvent.click(fold);
+
+      await waitFor(() => {
+        expect(document.getElementById(`comment-${older.id}`)).not.toBeNull();
+      });
+      expect(document.getElementById("comment-comment-2")).not.toBeNull();
+      expect(screen.getByRole("button", { name: /2 earlier items/ })).toHaveAttribute("aria-expanded", "true");
+    });
+
+    it("opens the agent fold that holds a deep-linked run", async () => {
+      const failedRun = (id: string, at: string): AgentTask => ({
+        id, agent_id: "agent-1", runtime_id: "runtime-1", issue_id: "issue-1",
+        status: "failed", priority: 0, created_at: at, started_at: at, dispatched_at: at,
+        completed_at: at, result: null, error: "go test timed out", delivered_comment_ids: [],
+      });
+      const older = failedRun("0e9c1d2a-3333-4e8a-9f60-0a1b2c3d4e5f", "2026-01-18T00:00:00Z");
+      const latest = failedRun("0e9c1d2a-4444-4e8a-9f60-0a1b2c3d4e5f", "2026-01-19T00:00:00Z");
+      mockApiObj.listTasksByIssue.mockResolvedValue([older, latest]);
+
+      renderIssueDetailWithHighlight(older.id);
+
+      await waitFor(() => {
+        expect(hasHighlightedCommentBackground(document.getElementById(`comment-${older.id}`))).toBe(true);
+      });
+    });
+
     it.each([
       ["an open thread", "open"],
       ["a thread whose root is resolved", "root"],

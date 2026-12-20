@@ -690,7 +690,11 @@
     "filter_activity": "Activité",
     "quiet_run_single": "s'est exécuté sans commenter",
     "quiet_runs_summary_one": "{{count}} exécution silencieuse",
-    "quiet_runs_summary_other": "{{count}} exécutions silencieuses"
+    "quiet_runs_summary_other": "{{count}} exécutions silencieuses",
+    "agent_streak_earlier_one": "{{count}} élément précédent",
+    "agent_streak_earlier_other": "{{count}} éléments précédents",
+    "agent_streak_failed_one": "{{count}} en échec",
+    "agent_streak_failed_other": "{{count}} en échec"
   },
   "activity": {
     "created": "a créé cette tâche",

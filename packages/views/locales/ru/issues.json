@@ -719,7 +719,15 @@
     "quiet_runs_summary_one": "{{count}} тихий запуск",
     "quiet_runs_summary_few": "{{count}} тихих запуска",
     "quiet_runs_summary_many": "{{count}} тихих запусков",
-    "quiet_runs_summary_other": "{{count}} тихих запуска"
+    "quiet_runs_summary_other": "{{count}} тихих запуска",
+    "agent_streak_earlier_one": "{{count}} предыдущая запись",
+    "agent_streak_earlier_few": "{{count}} предыдущие записи",
+    "agent_streak_earlier_many": "{{count}} предыдущих записей",
+    "agent_streak_earlier_other": "{{count}} предыдущие записи",
+    "agent_streak_failed_one": "{{count}} с ошибкой",
+    "agent_streak_failed_few": "{{count}} с ошибкой",
+    "agent_streak_failed_many": "{{count}} с ошибкой",
+    "agent_streak_failed_other": "{{count}} с ошибкой"
   },
   "activity": {
     "created": "создал(а) эту задачу",

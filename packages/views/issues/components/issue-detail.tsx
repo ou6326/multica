@@ -235,6 +235,8 @@ import { useIssueDetailScrollRestore } from "../hooks/use-issue-detail-scroll-re
 import { useIssueTimelineAnchor } from "../hooks/use-issue-timeline-anchor";
 import { revealTimelineList, scrollToTimelineComment } from "../utils/scroll-to-timeline-comment";
 import { buildTimelineFindUnits, type TimelineFindUnit } from "../utils/timeline-find-units";
+import { foldAgentStreaks, type AgentFoldItem, type Folded } from "../utils/agent-streaks";
+import { AgentStreakFold } from "./agent-streak-fold";
 import { estimateTimelineItemHeights, timelineCharsPerLine } from "../utils/timeline-height-estimates";
 import { useJumpToLatest } from "../hooks/use-jump-to-latest";
 import { useNewCommentsWhileAway } from "../hooks/use-new-comments-while-away";
@@ -471,18 +473,44 @@ const EMPTY_COLLAPSED_IDS: string[] = [];
 // the itemContent dispatcher can switch on.
 type TimelineFilter = "all" | "comments" | "activity";
 
-type TimelineItem =
+type BaseTimelineItem =
   | { kind: "run"; id: string; run: CommentRun; entry?: TimelineEntry }
   | { kind: "comment"; id: string; entry: TimelineEntry }
   | { kind: "resolved-bar"; id: string; entry: TimelineEntry }
   | { kind: "activity-group"; id: string; events: ProcessEvent[] }
   | { kind: "activity-stream"; id: string; row: ActivityStreamRow };
 
+// Rows Virtuoso renders: the flattened groups, with each streak of one
+// agent's runs and messages folded behind an `agent-fold` row.
+type TimelineItem = Folded<BaseTimelineItem> | AgentFoldItem;
+
+/** Whether a row holds a timeline entry or run, so a deep link to it can open its fold. */
+function timelineItemHolds(
+  item: BaseTimelineItem,
+  targetId: string,
+  threadReplies: ReadonlyMap<string, readonly TimelineEntry[]>,
+): boolean {
+  if (item.id === targetId) return true;
+  switch (item.kind) {
+    case "run":
+      return item.run.task.id === targetId
+        || (!!item.entry && (threadReplies.get(item.entry.id) ?? []).some((reply) => reply.id === targetId));
+    case "comment":
+    case "resolved-bar":
+      return (threadReplies.get(item.entry.id) ?? []).some((reply) => reply.id === targetId);
+    case "activity-group":
+      return item.events.some((event) =>
+        event.kind === "activity" ? event.entry.id === targetId : event.run.task.id === targetId);
+    default:
+      return false;
+  }
+}
+
 function flattenGroups(
   groups: ReadonlyArray<UnifiedTimelineGroup>,
   expandedResolved: ReadonlySet<string>,
-): TimelineItem[] {
-  const out: TimelineItem[] = [];
+): BaseTimelineItem[] {
+  const out: BaseTimelineItem[] = [];
   for (const group of groups) {
     if (group.type === "run") {
       out.push({ kind: "run", id: group.entry?.id ?? group.run.task.id, run: group.run, entry: group.entry });
@@ -1777,7 +1805,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   const handlePinToggle = guest ? undefined : togglePinComment;
 
   // Flat array of all timeline items before applying the header filter.
-  const allItems = useMemo<TimelineItem[]>(
+  const allItems = useMemo<BaseTimelineItem[]>(
     () => flattenGroups(timelineView.groups, expandedResolved),
     [timelineView.groups, expandedResolved],
   );
@@ -1801,10 +1829,52 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   const effectiveTimelineFilter: TimelineFilter =
     !showTimelineFilter ? "all" : timelineFilter;
   const activityTabCount = processEventCount + activityCommentEntries.length;
+  // One agent's consecutive runs and messages fold behind a row above the
+  // latest; the fold holding a deep-link target opens by itself.
+  // Folds the reader opened, and ones they closed again (which stay shut even
+  // while a deep link points inside them).
+  const [agentFolds, setAgentFolds] = useState<{ expanded: ReadonlySet<string>; collapsed: ReadonlySet<string> }>(
+    () => ({ expanded: new Set(), collapsed: new Set() }),
+  );
+  const expandedAgentFolds = agentFolds.expanded;
+  const toggleAgentFold = useCallback((foldId: string, expanded: boolean) => {
+    setAgentFolds((current) => {
+      const open = new Set(current.expanded);
+      const shut = new Set(current.collapsed);
+      if (expanded) {
+        open.add(foldId);
+        shut.delete(foldId);
+      } else {
+        open.delete(foldId);
+        shut.add(foldId);
+      }
+      return { expanded: open, collapsed: shut };
+    });
+  }, []);
+  // Which fold each row sits behind, whether or not that fold is open.
+  const agentFoldByItem = useMemo(() => {
+    const map = new Map<string, string>();
+    const opened = foldAgentStreaks(allItems, {
+      threadReplies: timelineView.threadReplies,
+      expanded: new Set(),
+      isTarget: () => true,
+    });
+    for (const item of opened) if (item.kind !== "agent-fold" && item.foldedIn) map.set(item.id, item.foldedIn);
+    return map;
+  }, [allItems, timelineView.threadReplies]);
   const items = useMemo<TimelineItem[]>(() => {
-    if (effectiveTimelineFilter === "all") return allItems;
+    const foldStreaks = (list: readonly BaseTimelineItem[]) =>
+      foldAgentStreaks(list, {
+        threadReplies: timelineView.threadReplies,
+        expanded: agentFolds.expanded,
+        collapsed: agentFolds.collapsed,
+        isTarget: highlightCommentId
+          ? (item) => timelineItemHolds(item, highlightCommentId, timelineView.threadReplies)
+          : undefined,
+      });
+    if (effectiveTimelineFilter === "all") return foldStreaks(allItems);
     if (effectiveTimelineFilter === "comments") {
-      return allItems.filter((item) => item.kind !== "activity-group");
+      return foldStreaks(allItems.filter((item) => item.kind !== "activity-group"));
     }
     // Give Virtuoso one item per compact row, so opening the full history
     // mounts only the viewport and its overscan, even on long-lived issues.
@@ -1815,7 +1885,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     return buildActivityOnlyStream(events, activityCommentEntries).map((row) => ({
       kind: "activity-stream" as const, id: row.id, row,
     }));
-  }, [allItems, effectiveTimelineFilter, activityCommentEntries]);
+  }, [allItems, effectiveTimelineFilter, activityCommentEntries, timelineView.threadReplies, agentFolds, highlightCommentId]);
 
   // A quiet run can live in an All group, a single Activity row or a shared
   // quiet stretch. From Comments, jumps switch to All before scrolling.
@@ -1974,7 +2044,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   const minimapThreads = useMemo<ThreadMinimapThread[]>(
     () => landingChromeHeld || isMobile || isPeek ? [] :
       items.flatMap((it) => {
-        if (it.kind === "activity-group" || it.kind === "activity-stream" || !it.entry) return [];
+        if (it.kind === "activity-group" || it.kind === "activity-stream" || it.kind === "agent-fold" || !it.entry) return [];
         const replies = timelineView.threadReplies.get(it.id) ?? EMPTY_REPLIES;
         const resolution = deriveThreadResolution(it.entry, replies);
         return [
@@ -2352,9 +2422,18 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
         setPendingCommentJumpId(commentId);
         return;
       }
+      // A comment behind a closed agent fold has no row yet: open the fold,
+      // then jump once its rows are in the list.
+      const fold = agentFoldByItem.get(replyToRoot.get(commentId) ?? commentId);
+      if (fold && !expandedAgentFolds.has(fold)) {
+        toggleAgentFold(fold, true);
+        setPendingCommentJumpId(commentId);
+        return;
+      }
       jumpToMinimapTarget(commentId);
     },
-    [id, allItems, effectiveTimelineFilter, replyToRoot, expandedResolved, toggleResolvedExpand, jumpToMinimapTarget],
+    [id, allItems, effectiveTimelineFilter, replyToRoot, expandedResolved, toggleResolvedExpand, jumpToMinimapTarget,
+      agentFoldByItem, expandedAgentFolds, toggleAgentFold],
   );
   // With comments that arrived while the reader was away, land on the first
   // of them so they read in order; otherwise go to the very end.
@@ -3662,6 +3741,13 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     !!targetId && (targetId === rootId || replies.some((r) => r.id === targetId));
 
   const renderItem = (index: number, item: TimelineItem): React.ReactElement => {
+    if (item.kind === "agent-fold") return <AgentStreakFold fold={item} onToggle={toggleAgentFold} />;
+    const body = renderTimelineRow(index, item);
+    // Rows behind an open fold sit indented under it, on a rail.
+    return item.foldedIn ? <div className="ml-6 border-l border-surface-border pl-3 max-md:ml-4">{body}</div> : body;
+  };
+
+  const renderTimelineRow = (index: number, item: Folded<BaseTimelineItem>): React.ReactElement => {
     if (item.kind === "run") {
       const reply = item.entry;
       const runReplies = reply ? (timelineView.threadReplies.get(reply.id) ?? EMPTY_REPLIES) : EMPTY_REPLIES;

@@ -669,7 +669,11 @@
     "filter_activity": "Actividad",
     "quiet_run_single": "se ejecutó sin comentar",
     "quiet_runs_summary_one": "{{count}} ejecución silenciosa",
-    "quiet_runs_summary_other": "{{count}} ejecuciones silenciosas"
+    "quiet_runs_summary_other": "{{count}} ejecuciones silenciosas",
+    "agent_streak_earlier_one": "{{count}} elemento anterior",
+    "agent_streak_earlier_other": "{{count}} elementos anteriores",
+    "agent_streak_failed_one": "{{count}} fallida",
+    "agent_streak_failed_other": "{{count}} fallidas"
   },
   "activity": {
     "created": "creó esta tarea",

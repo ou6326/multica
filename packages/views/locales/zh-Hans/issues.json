@@ -675,7 +675,9 @@
     "filter_comments": "仅评论",
     "filter_activity": "动态",
     "quiet_run_single": "完成了静默运行（无评论）",
-    "quiet_runs_summary_other": "含 {{count}} 次静默运行"
+    "quiet_runs_summary_other": "含 {{count}} 次静默运行",
+    "agent_streak_earlier_other": "更早的 {{count}} 条",
+    "agent_streak_failed_other": "{{count}} 次出错"
   },
   "activity": {
     "created": "创建了这个任务",

@@ -148,6 +148,8 @@ const mockViewState: Record<string, unknown> = {
   hideStatus: vi.fn(),
   showStatus: vi.fn(),
   priorityFilters: [],
+  negatedFilters: [],
+  advancedFilter: null,
   assigneeFilters: [],
   includeNoAssignee: false,
   creatorFilters: [],
