@@ -657,6 +657,16 @@ describe("orderThreadWithRuns", () => {
     expect(thread([failed], timeline)).toEqual(["before", "run:failed ↩ root", "after"]);
   });
 
+  it("keeps a run cancelled before it replied after its input", () => {
+    const root = comment("root", { created_at: at("10:00:00") });
+    const retry = comment("retry", { parent_id: root.id, created_at: at("10:01:00") });
+    const stuck = asked("stuck", retry, { status: "cancelled", started_at: at("10:01:05"), completed_at: at("11:00:00") });
+    const timeout = comment("timeout", { parent_id: root.id, created_at: at("10:59:00") });
+    const next = asked("next", timeout, { status: "queued", delivered_comment_ids: [], created_at: at("10:59:00") });
+    expect(thread([stuck, next], [root, retry, timeout]))
+      .toEqual(["retry", "run:stuck", "timeout", "run:next"]);
+  });
+
   it("does not quote a deleted input", () => {
     const root = comment("root", { created_at: at("10:00:00") });
     const ask = comment("ask", { parent_id: root.id, created_at: at("10:01:00"), content: "", deleted_at: at("10:03:00") });
