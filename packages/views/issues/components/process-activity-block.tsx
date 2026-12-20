@@ -227,7 +227,7 @@ function SummaryActorStack({ actors }: { actors: readonly ProcessGroupActor[] })
   );
 }
 
-interface ProcessRowRenderContext {
+export interface ProcessRowRenderContext {
   highlightedId?: string | null;
   getActorName: (type: string, id: string) => string;
   resolveStatusLabel: (statusKey: string) => string;
@@ -240,7 +240,7 @@ interface ProcessRowRenderContext {
   requesterName?: string;
 }
 
-function ProcessEventRow({
+export function ProcessEventRow({
   event,
   wakeupText,
   ctx,
