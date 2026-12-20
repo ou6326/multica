@@ -3642,6 +3642,37 @@ describe("IssueDetail (shared)", () => {
       expect(hasHighlightedCommentBackground(reply)).toBe(false);
     });
 
+    it("hangs activities from while a run worked under its card", async () => {
+      const task: AgentTask = {
+        id: "0e9c1d2a-5555-4e8a-9f60-0a1b2c3d4e5f", agent_id: "agent-1", runtime_id: "runtime-1", issue_id: "issue-1",
+        status: "failed", priority: 0, created_at: "2026-01-18T00:00:00Z",
+        started_at: "2026-01-18T00:00:01Z", dispatched_at: "2026-01-18T00:00:01Z",
+        completed_at: "2026-01-18T00:05:00Z", result: null, error: "go test timed out",
+        delivered_comment_ids: [],
+      };
+      const during: TimelineEntry = {
+        type: "activity", id: "act-during", actor_type: "agent", actor_id: "agent-1",
+        action: "status_changed", details: { from: "todo", to: "in_progress" }, created_at: "2026-01-18T00:02:00Z",
+      };
+      const after: TimelineEntry = {
+        type: "activity", id: "act-after", actor_type: "member", actor_id: "user-1",
+        action: "status_changed", details: { from: "in_progress", to: "done" }, created_at: "2026-01-19T00:00:00Z",
+      };
+      mockApiObj.listTimeline.mockResolvedValue([...mockTimeline, during, after]);
+      mockApiObj.listTasksByIssue.mockResolvedValue([task]);
+
+      renderIssueDetail();
+
+      await waitFor(() => {
+        const card = document.getElementById(`comment-${task.id}`);
+        const children = card?.querySelector("[data-run-activities]");
+        expect(children?.childElementCount).toBe(1);
+      });
+      // The change made after the run ended stays in the timeline below it.
+      const card = document.getElementById(`comment-${task.id}`)!;
+      expect(card.querySelector("[data-run-activities]")!.textContent).not.toContain("Done");
+    });
+
     it("lands on a run that left no comment by its task id", async () => {
       const taskId = "7c1f3a9e-2b4d-4e8a-9f60-0a1b2c3d4e5f";
       const task: AgentTask = {

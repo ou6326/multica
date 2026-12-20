@@ -115,7 +115,7 @@ import { AgentRunComment, CommentCard } from "./comment-card";
 import { useCommentBodyFoldStore, useCommentDraftStore } from "@multica/core/issues/stores";
 import { isPendingCommentId, usePendingCommentsStore } from "@multica/core/issues/stores/pending-comments-store";
 import { EMPTY_COMMENT_RUNS, type CommentRun } from "./comment-runs";
-import { ActivityStreamItem, ProcessActivityBlock } from "./process-activity-block";
+import { ActivityStreamItem, ProcessActivityBlock, ProcessEventRow } from "./process-activity-block";
 import {
   buildActivityOnlyStream,
   resolveProcessGroupDisplay,
@@ -474,7 +474,8 @@ const EMPTY_COLLAPSED_IDS: string[] = [];
 type TimelineFilter = "all" | "comments" | "activity";
 
 type BaseTimelineItem =
-  | { kind: "run"; id: string; run: CommentRun; entry?: TimelineEntry }
+  // `sideEvents`: activities from while the run worked, drawn on its side rail.
+  | { kind: "run"; id: string; run: CommentRun; entry?: TimelineEntry; sideEvents?: TimelineEntry[] }
   | { kind: "comment"; id: string; entry: TimelineEntry }
   | { kind: "resolved-bar"; id: string; entry: TimelineEntry }
   | { kind: "activity-group"; id: string; events: ProcessEvent[] }
@@ -504,6 +505,62 @@ function timelineItemHolds(
     default:
       return false;
   }
+}
+
+/** How long before a run was queued an activity may be its cause (the wake-up that queued it). */
+const RUN_SIDE_LEAD_MS = 60_000;
+
+/**
+ * Move the activities that happened while a standalone run worked, from the
+ * activity rows right after its card onto the card's side rail: what woke it
+ * and what it changed sit beside the steps they happened during, instead of
+ * reading as if they came after it. A run that published a reply renders as
+ * a thread and keeps its rows.
+ */
+export function attachRunSideEvents(items: readonly BaseTimelineItem[]): BaseTimelineItem[] {
+  const out: BaseTimelineItem[] = [];
+  for (let i = 0; i < items.length; i += 1) {
+    const item = items[i]!;
+    if (item.kind !== "run" || item.entry) {
+      out.push(item);
+      continue;
+    }
+    const { task } = item.run;
+    const from = Date.parse(task.created_at) - RUN_SIDE_LEAD_MS;
+    const to = task.completed_at ? Date.parse(task.completed_at) : Number.POSITIVE_INFINITY;
+    const side: TimelineEntry[] = [];
+    const take = (group: Extract<BaseTimelineItem, { kind: "activity-group" }>) => {
+      const keep = group.events.filter((event) => {
+        if (event.kind !== "activity") return true;
+        const at = Date.parse(event.entry.created_at);
+        if (!(at >= from && at <= to)) return true;
+        side.push(event.entry);
+        return false;
+      });
+      return keep.length === group.events.length ? group : keep.length > 0 ? { ...group, events: keep } : null;
+    };
+    // A finished run sits at its end time, so what happened while it worked
+    // is in the rows just above it; a working run sits where it was queued,
+    // so it is in the rows just below.
+    let back = out.length;
+    while (back > 0 && out[back - 1]!.kind === "activity-group") back -= 1;
+    const before = out.splice(back).flatMap((group) => {
+      const kept = group.kind === "activity-group" ? take(group) : group;
+      return kept ? [kept] : [];
+    });
+    const rest: BaseTimelineItem[] = [];
+    let j = i + 1;
+    for (; j < items.length; j += 1) {
+      const group = items[j]!;
+      if (group.kind !== "activity-group") break;
+      const kept = take(group);
+      if (kept) rest.push(kept);
+    }
+    side.sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+    out.push(...before, side.length > 0 ? { ...item, sideEvents: side } : item, ...rest);
+    i = j - 1;
+  }
+  return out;
 }
 
 function flattenGroups(
@@ -1872,7 +1929,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
           ? (item) => timelineItemHolds(item, highlightCommentId, timelineView.threadReplies)
           : undefined,
       });
-    if (effectiveTimelineFilter === "all") return foldStreaks(allItems);
+    if (effectiveTimelineFilter === "all") return foldStreaks(attachRunSideEvents(allItems));
     if (effectiveTimelineFilter === "comments") {
       return foldStreaks(allItems.filter((item) => item.kind !== "activity-group"));
     }
@@ -3773,6 +3830,23 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             earlierLogs: earlierLogs.get(reply.id),
             enteringRunIds: enteringRunIdsByThread.get(reply.id),
           } : undefined} />}
+        {item.sideEvents && item.sideEvents.length > 0 && (
+          // What happened while the run worked hangs under its card, joined to
+          // it by a guide line from the agent's avatar, like a tree's children.
+          <div className="ml-[28.5px] flex flex-col gap-2.5 border-l border-surface-border pt-2.5 pl-4 max-md:ml-[24.5px]" data-run-activities>
+            {item.sideEvents.map((entry) => (
+              <ProcessEventRow
+                key={entry.id}
+                event={{ kind: "activity", entry }}
+                wakeupText={wakeupText}
+                ctx={{
+                  highlightedId, getActorName, resolveStatusLabel, resolveStatusCategory,
+                  resolveStatusColor, resolveStatusIcon, t, timeAgo, locale, requesterName,
+                }}
+              />
+            ))}
+          </div>
+        )}
       </div>;
     }
     if (item.kind === "resolved-bar") {
