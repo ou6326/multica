@@ -75,6 +75,7 @@ import { VersionBadge } from "./deliverables/version-badge";
 import { useRunCommentMotion } from "./use-run-comment-motion";
 import { WakeupSourceChip } from "./wakeup-source-chip";
 import { CommentMcpBadge } from "./comment-mcp-badge";
+import { HeaderIssueStatus } from "./issue-status-badge";
 
 const commentActionClassName =
   "text-muted-foreground aria-expanded:bg-transparent aria-expanded:hover:bg-muted dark:aria-expanded:hover:bg-muted/50";
@@ -185,6 +186,8 @@ interface CommentCardProps {
   expandedResolvedIds?: ReadonlySet<string>;
   onResolvedExpandChange?: (rootId: string, expand: boolean) => void;
   /** ID of the comment to highlight (flash animation). */
+  /** The issue's status after this card, shown in its header (agent cards only). */
+  headerStatus?: string;
   highlightedCommentId?: string | null;
   /** ID of the latest comment in this issue (only passed when inside this thread). */
   latestCommentId?: string;
@@ -1281,6 +1284,8 @@ type AgentRunCommentProps = {
   replyTo?: ReactNode;
   /** The flashed jump target: the slot's comment id, or the run's task id until it has one. */
   highlightedId?: string | null;
+  /** The issue's status after this run, shown in its card header. */
+  headerStatus?: string;
   /** True when the reply inside this run slot has draft annotations. */
   hasDraftAnnotations?: boolean;
   /** True when the reply inside this run slot is exempt from automatic folding. */
@@ -1311,7 +1316,7 @@ function agentRunCommentPropsEqual(prev: AgentRunCommentProps, next: AgentRunCom
 /** A run without a persisted reply still belongs to the agent, never its trigger author. */
 export const AgentRunComment = memo(AgentRunCommentImpl, agentRunCommentPropsEqual);
 
-function AgentRunCommentImpl({ run, standalone = false, commentProps, entering = false, replyTo, highlightedId, managedAnchor = false, hasDraftAnnotations = false, exemptFromAutoFold = false }: AgentRunCommentProps) {
+function AgentRunCommentImpl({ run, standalone = false, commentProps, entering = false, replyTo, highlightedId, headerStatus, managedAnchor = false, hasDraftAnnotations = false, exemptFromAutoFold = false }: AgentRunCommentProps) {
   const viewState = useInlineCommentRunState();
   const replyEntry = commentProps?.entry;
   // A deleted reply renders nothing in a run slot either (see CommentRow), so
@@ -1337,7 +1342,7 @@ function AgentRunCommentImpl({ run, standalone = false, commentProps, entering =
       className={cn("transition-colors duration-700", standalone ? !reply && "rounded-xl border" : "border-t border-border/50", !reply && "py-1.5",
         highlighted ? highlightedCommentBackgroundClass : standalone && !reply && "bg-card")}>
       {commentProps && reply ? standalone ? (
-        <CommentCard {...commentProps} runs={commentProps.runs ?? [run]} runViewState={viewState} />
+        <CommentCard {...commentProps} runs={commentProps.runs ?? [run]} runViewState={viewState} headerStatus={headerStatus} />
       ) : (
         <CommentRow {...commentProps}
           isHighlighted={commentProps.highlightedCommentId === reply?.id}
@@ -1348,7 +1353,8 @@ function AgentRunCommentImpl({ run, standalone = false, commentProps, entering =
           runHeader={<PlacedInlineCommentRun run={run} viewState={viewState} presentation="header" />}
           runMetadata={<PlacedInlineCommentRun run={run} viewState={viewState} />} />
       ) : <div className="px-4 max-md:px-3">
-        <InlineCommentRun run={run} viewState={viewState} showIdentity replyTo={replyTo} replacesFailureNotice={!!notice} />
+        <InlineCommentRun run={run} viewState={viewState} showIdentity replyTo={replyTo} replacesFailureNotice={!!notice}
+          headerStatus={standalone ? headerStatus : undefined} />
       </div>}
     </div>
   );
@@ -1390,6 +1396,7 @@ function CommentCardImpl({
   onCollapseResolved,
   expandedResolvedIds,
   onResolvedExpandChange,
+  headerStatus,
   highlightedCommentId,
   latestCommentId,
   deepLinkTargetId,
@@ -1758,6 +1765,7 @@ function CommentCardImpl({
                   <PinnedMarker entry={entry} />
 
                   <SteerBadge issueId={issueId} entry={entry} />
+                  {headerStatus && <HeaderIssueStatus status={headerStatus} />}
                   {renderRunHeader(entry.id)}
                   {entry.actor_type === "agent" && entry.source_task_id && (
                     <WakeupSourceChip issueId={issueId} taskId={entry.source_task_id} />

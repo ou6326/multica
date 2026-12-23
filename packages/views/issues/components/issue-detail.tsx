@@ -236,6 +236,7 @@ import { useIssueTimelineAnchor } from "../hooks/use-issue-timeline-anchor";
 import { revealTimelineList, scrollToTimelineComment } from "../utils/scroll-to-timeline-comment";
 import { buildTimelineFindUnits, type TimelineFindUnit } from "../utils/timeline-find-units";
 import { foldAgentStreaks, type AgentFoldItem, type Folded } from "../utils/agent-streaks";
+import { statusAtFactory } from "../utils/status-at";
 import { AgentStreakFold } from "./agent-streak-fold";
 import { estimateTimelineItemHeights, timelineCharsPerLine } from "../utils/timeline-height-estimates";
 import { useJumpToLatest } from "../hooks/use-jump-to-latest";
@@ -1859,6 +1860,10 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     [clearResolvedExpand, toggleResolveComment],
   );
   const pinnedComments = useMemo(() => selectPinnedComments(normalizedTimeline), [normalizedTimeline]);
+  // The issue's status at any moment, for the status an agent card shows in
+  // its header: where things stood once that card's work was done.
+  const issueStatus = issue?.status ?? "";
+  const statusAt = useMemo(() => statusAtFactory(normalizedTimeline, issueStatus), [normalizedTimeline, issueStatus]);
   const handlePinToggle = guest ? undefined : togglePinComment;
 
   // Flat array of all timeline items before applying the header filter.
@@ -3798,10 +3803,41 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     !!targetId && (targetId === rootId || replies.some((r) => r.id === targetId));
 
   const renderItem = (index: number, item: TimelineItem): React.ReactElement => {
+    if (effectiveTimelineFilter === "activity") return renderRailedRow(index, item);
+    // One rail runs down the reading column's left gutter: every card puts a
+    // node on it beside its header, and activity rows put their icons on it,
+    // so the changes between cards read as stops on one line (wide screens;
+    // a narrow one has no gutter for it).
+    const card = item.kind === "run" || item.kind === "comment" || item.kind === "resolved-bar";
+    return (
+      <div className="relative" data-timeline-rail>
+        <span aria-hidden className="pointer-events-none absolute inset-y-0 -left-5 w-px bg-surface-border max-md:hidden" />
+        {card && !item.foldedIn && (
+          <span aria-hidden className="pointer-events-none absolute -left-6 top-[21px] size-2 rounded-full border border-muted-foreground/60 bg-background max-md:hidden" data-rail-node />
+        )}
+        {renderRailedRow(index, item)}
+      </div>
+    );
+  };
+
+  const renderRailedRow = (index: number, item: TimelineItem): React.ReactElement => {
     if (item.kind === "agent-fold") return <AgentStreakFold fold={item} onToggle={toggleAgentFold} />;
     const body = renderTimelineRow(index, item);
     // Rows behind an open fold sit indented under it, on a rail.
     return item.foldedIn ? <div className="ml-6 border-l border-surface-border pl-3 max-md:ml-4">{body}</div> : body;
+  };
+
+  // What an agent's card shows in its header: the issue's status once its work
+  // was done (when it posted, or when the run ended; now while it runs).
+  const agentCardStatus = (item: BaseTimelineItem): string | undefined => {
+    if (!issueStatus) return undefined;
+    if (item.kind === "run") {
+      if (item.entry) return item.entry.actor_type === "agent" ? statusAt(Date.parse(item.entry.created_at)) : undefined;
+      const ended = item.run.task.completed_at ? Date.parse(item.run.task.completed_at) : Number.POSITIVE_INFINITY;
+      return statusAt(ended);
+    }
+    if (item.kind === "comment" && item.entry.actor_type === "agent") return statusAt(Date.parse(item.entry.created_at));
+    return undefined;
   };
 
   const renderTimelineRow = (index: number, item: Folded<BaseTimelineItem>): React.ReactElement => {
@@ -3813,6 +3849,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
           entry={reply} replies={runReplies}
           onExpand={() => toggleResolvedExpand(reply.id, true)} /> : <AgentRunComment run={item.run} entering={enteringRunIds.has(item.run.task.id)} standalone
           highlightedId={highlightedId}
+          headerStatus={agentCardStatus(item)}
           commentProps={reply ? {
             issueId: id, replyScrollParent: scrollContainerEl, entry: reply, replies: runReplies,
             currentUserId: user?.id, canModerate: canModerateComments, onReply: submitReply,
@@ -3866,6 +3903,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
       return (
         <ResolvedToggleReveal id={item.id} toggledRef={recentResolvedToggleRef} className="pb-3" domId={`comment-${item.id}`}>
           <CommentCard
+            headerStatus={agentCardStatus(item)}
             issueId={id}
             replyScrollParent={scrollContainerEl}
             runs={commentRuns.get(item.id) ?? EMPTY_COMMENT_RUNS}
@@ -3921,8 +3959,10 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
         />
       );
     }
-    // activity-group (unified activities + quiet runs)
+    // activity-group (unified activities + quiet runs). On wide screens the
+    // block reaches into the gutter so its row icons sit on the timeline rail.
     return (
+      <div className={effectiveTimelineFilter === "activity" ? undefined : "md:-ml-11"}>
       <ProcessActivityBlock
         wakeupText={wakeupText}
         events={item.events}
@@ -3943,6 +3983,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
         locale={locale}
         requesterName={requesterName}
       />
+      </div>
     );
   };
 

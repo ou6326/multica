@@ -3691,6 +3691,24 @@ describe("IssueDetail (shared)", () => {
       });
     });
 
+    it("shows the issue's status after an agent's comment in its header, on the timeline rail", async () => {
+      const change: TimelineEntry = {
+        type: "activity", id: "act-status", actor_type: "agent", actor_id: "agent-1",
+        action: "status_changed", details: { from: "todo", to: "in_progress" }, created_at: "2026-01-16T12:00:00Z",
+      };
+      mockApiObj.listTimeline.mockResolvedValue([mockTimeline[0]!, change, mockTimeline[1]!]);
+
+      renderIssueDetail();
+
+      await waitFor(() => {
+        expect(document.querySelector("#comment-comment-2 [data-header-status]")).not.toBeNull();
+      });
+      expect(document.querySelector("#comment-comment-2 [data-header-status]")!.getAttribute("data-header-status")).toBe("in_progress");
+      // A person's comment has no status of its own.
+      expect(document.querySelector("#comment-comment-1 [data-header-status]")).toBeNull();
+      expect(document.querySelectorAll("[data-timeline-rail] [data-rail-node]").length).toBeGreaterThanOrEqual(2);
+    });
+
     it("folds an agent's earlier runs and messages behind a row above its latest run", async () => {
       const failedRun = (id: string, at: string): AgentTask => ({
         id, agent_id: "agent-1", runtime_id: "runtime-1", issue_id: "issue-1",
