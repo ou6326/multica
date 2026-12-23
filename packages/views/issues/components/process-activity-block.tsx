@@ -403,6 +403,8 @@ export interface ProcessActivityBlockProps extends ProcessRowRenderContext {
   showOlder: boolean;
   onToggle: (currentlyExpanded: boolean) => void;
   onToggleShowOlder: () => void;
+  /** The block sits on the timeline rail (wide screens): rows stay on its line instead of indenting under the header. */
+  onRail?: boolean;
 }
 
 /**
@@ -420,6 +422,7 @@ export function ProcessActivityBlock({
   showOlder,
   onToggle,
   onToggleShowOlder,
+  onRail = false,
   highlightedId,
   getActorName,
   resolveStatusLabel,
@@ -558,6 +561,7 @@ export function ProcessActivityBlock({
           className={cn(
             "relative flex flex-col gap-2.5",
             indentList && "ml-4",
+            indentList && onRail && "md:ml-0",
             showSpine &&
               "before:pointer-events-none before:absolute before:left-[7.5px] before:top-2.5 before:bottom-2.5 before:w-px before:bg-surface-border",
           )}

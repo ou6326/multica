@@ -3972,6 +3972,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
         showOlder={showOlderActivityIds.has(item.id)}
         onToggle={(currentlyExpanded) => toggleActivityBlock(item.id, currentlyExpanded)}
         onToggleShowOlder={() => showOlderActivities(item.id)}
+        onRail={effectiveTimelineFilter !== "activity"}
         highlightedId={highlightedId}
         getActorName={getActorName}
         resolveStatusLabel={resolveStatusLabel}
