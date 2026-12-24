@@ -1,9 +1,13 @@
 "use client";
 
+import { useLayoutEffect, useRef, useState } from "react";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
 import { useStatusLabel } from "../utils/status-label";
 import { StatusIcon } from "./status-icon";
+
+/** The node's 15px inset from the card's top, its 20px circle, and the same 15px to spare. */
+const RAIL_STRIP_MIN = 50;
 
 /**
  * The status as the card's node on the timeline rail, in a clear circle the
@@ -14,12 +18,32 @@ export function RailIssueStatus({ status, past = false }: { status: string; past
   const label = useStatusLabel(wsId)(status);
   const { categoryOf, colorOf, iconOf } = useIssueStatuses(wsId);
   // Pinned with the card's header: a sticky strip taking no room inside the
-  // card's own box, so the node rides at the top while the card scrolls. The
-  // node sits 15px below the card's top edge and the strip ends 15px past its
-  // bottom, so it lets go 15px above the card's bottom edge, mirroring where
-  // it started.
+  // card's own box, so the node rides at the top while the card scrolls, beside
+  // whichever header is pinned. The strip runs from the card's top to the
+  // bottom of the last header's reach plus that header's height, so the node
+  // lets go together with the last pinned header, not at the card's bottom
+  // edge (the reply box and anything after the last message sit below it).
+  const stripRef = useRef<HTMLDivElement>(null);
+  const [reach, setReach] = useState(RAIL_STRIP_MIN);
+  useLayoutEffect(() => {
+    const box = stripRef.current?.parentElement;
+    if (!box || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const headers = box.querySelectorAll<HTMLElement>("[data-sticky-header]");
+      const last = headers[headers.length - 1];
+      const scope = last?.parentElement;
+      if (!last || !scope) return setReach(RAIL_STRIP_MIN);
+      const below = box.getBoundingClientRect().bottom - scope.getBoundingClientRect().bottom;
+      setReach(Math.max(RAIL_STRIP_MIN, Math.round(below + last.offsetHeight)));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <div aria-hidden className="pointer-events-none sticky top-0 z-30 -mb-[50px] h-[50px] max-md:hidden">
+    <div ref={stripRef} aria-hidden className="pointer-events-none sticky top-0 z-30 max-md:hidden"
+      style={{ height: reach, marginBottom: -reach }}>
       <span
         className="absolute -left-[30px] top-[15px] grid size-5 place-items-center rounded-full bg-background"
         data-rail-node
