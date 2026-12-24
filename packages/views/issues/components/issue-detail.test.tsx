@@ -3691,6 +3691,33 @@ describe("IssueDetail (shared)", () => {
       });
     });
 
+    it("puts what happened during a discussion in the bubble of the reply it followed, and the status on its first message", async () => {
+      const reply: TimelineEntry = { ...mockTimeline[1]!, id: "reply-agent", parent_id: "comment-1", created_at: "2026-01-16T01:00:00Z" };
+      const later: TimelineEntry = { ...mockTimeline[0]!, id: "reply-member", parent_id: "comment-1", created_at: "2026-01-16T03:00:00Z" };
+      const change: TimelineEntry = {
+        type: "activity", id: "act-in-thread", actor_type: "agent", actor_id: "agent-1",
+        action: "status_changed", details: { from: "todo", to: "in_review" }, created_at: "2026-01-16T02:00:00Z",
+      };
+      mockApiObj.listTimeline.mockResolvedValue([mockTimeline[0]!, reply, change, later]);
+
+      renderIssueDetail();
+
+      await waitFor(() => {
+        expect(document.querySelector("#comment-comment-1 [data-thread-activities]")).not.toBeNull();
+      });
+      // It sits after the agent's reply and before the later one, inside the card.
+      const card = document.querySelector("#comment-comment-1")!;
+      const order = Array.from(card.querySelectorAll("#comment-reply-agent, [data-thread-activities], #comment-reply-member"))
+        .map((el) => el.id || "activities");
+      expect(order).toEqual(["comment-reply-agent", "activities", "comment-reply-member"]);
+      // Only the thread's first message carries the status, and its rail node shows it.
+      expect(card.querySelectorAll("[data-header-status]")).toHaveLength(1);
+      expect(card.querySelector("[data-header-status]")!.getAttribute("data-header-status")).toBe("in_review");
+      expect(document.querySelector("[data-rail-status]")!.getAttribute("data-rail-status")).toBe("in_review");
+      // The newest status on the rail stays in full.
+      expect(document.querySelector("[data-rail-status]")!.hasAttribute("data-rail-past")).toBe(false);
+    });
+
     it("shows the issue's status after an agent's comment in its header, on the timeline rail", async () => {
       const change: TimelineEntry = {
         type: "activity", id: "act-status", actor_type: "agent", actor_id: "agent-1",

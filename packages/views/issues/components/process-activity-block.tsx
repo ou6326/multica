@@ -529,12 +529,15 @@ export function ProcessActivityBlock({
           onClick={() => onToggle(display.expanded)}
           className="-mx-2 flex w-[calc(100%+1rem)] min-w-0 items-center gap-2 rounded-md px-2 py-1 text-left text-label text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <ChevronRight
-            className={cn(
-              "h-3 w-3 shrink-0 text-faint-foreground transition-transform duration-150 ease-ui-out motion-reduce:transition-none",
-              display.expanded && "rotate-90",
-            )}
-          />
+          {/* On the rail the arrow sits in a clear circle, so the line stops short of it. */}
+          <span className={cn("grid shrink-0 place-items-center", onRail && "md:-mx-0.5 md:size-5 md:rounded-full md:bg-background")}>
+            <ChevronRight
+              className={cn(
+                "h-3 w-3 shrink-0 text-faint-foreground transition-transform duration-150 ease-ui-out motion-reduce:transition-none",
+                display.expanded && "rotate-90",
+              )}
+            />
+          </span>
           <SummaryActorStack actors={summary.actors} />
           <span className="min-w-0 flex-1 truncate">{renderSummaryLabel()}</span>
           {timeSpan && (

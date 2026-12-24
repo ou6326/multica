@@ -236,6 +236,7 @@ import { useIssueTimelineAnchor } from "../hooks/use-issue-timeline-anchor";
 import { revealTimelineList, scrollToTimelineComment } from "../utils/scroll-to-timeline-comment";
 import { buildTimelineFindUnits, type TimelineFindUnit } from "../utils/timeline-find-units";
 import { foldAgentStreaks, type AgentFoldItem, type Folded } from "../utils/agent-streaks";
+import { RailIssueStatus } from "./issue-status-badge";
 import { statusAtFactory } from "../utils/status-at";
 import { AgentStreakFold } from "./agent-streak-fold";
 import { estimateTimelineItemHeights, timelineCharsPerLine } from "../utils/timeline-height-estimates";
@@ -476,8 +477,9 @@ type TimelineFilter = "all" | "comments" | "activity";
 
 type BaseTimelineItem =
   // `sideEvents`: activities from while the run worked, drawn on its side rail.
-  | { kind: "run"; id: string; run: CommentRun; entry?: TimelineEntry; sideEvents?: TimelineEntry[] }
-  | { kind: "comment"; id: string; entry: TimelineEntry }
+  // `threadEvents`: activities from while a thread went on, shown between its replies.
+  | { kind: "run"; id: string; run: CommentRun; entry?: TimelineEntry; sideEvents?: TimelineEntry[]; threadEvents?: TimelineEntry[] }
+  | { kind: "comment"; id: string; entry: TimelineEntry; threadEvents?: TimelineEntry[] }
   | { kind: "resolved-bar"; id: string; entry: TimelineEntry }
   | { kind: "activity-group"; id: string; events: ProcessEvent[] }
   | { kind: "activity-stream"; id: string; row: ActivityStreamRow };
@@ -493,6 +495,8 @@ function timelineItemHolds(
   threadReplies: ReadonlyMap<string, readonly TimelineEntry[]>,
 ): boolean {
   if (item.id === targetId) return true;
+  if ((item.kind === "run" || item.kind === "comment") && item.threadEvents?.some((event) => event.id === targetId)) return true;
+  if (item.kind === "run" && item.sideEvents?.some((event) => event.id === targetId)) return true;
   switch (item.kind) {
     case "run":
       return item.run.task.id === targetId
@@ -559,6 +563,51 @@ export function attachRunSideEvents(items: readonly BaseTimelineItem[]): BaseTim
     }
     side.sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
     out.push(...before, side.length > 0 ? { ...item, sideEvents: side } : item, ...rest);
+    i = j - 1;
+  }
+  return out;
+}
+
+/**
+ * Move the activities that happened while a thread went on, from the activity
+ * rows right after its card into the thread, where they read between the
+ * replies they happened between (who woke whom, what the status became),
+ * instead of piling up under the whole card. `threadEnd` gives when a
+ * thread's last reply was posted or its last run ended (+∞ while one works).
+ */
+export function attachThreadEvents(
+  items: readonly BaseTimelineItem[],
+  threadEnd: (rootId: string) => number,
+): BaseTimelineItem[] {
+  const out: BaseTimelineItem[] = [];
+  for (let i = 0; i < items.length; i += 1) {
+    const item = items[i]!;
+    const root = item.kind === "comment" || item.kind === "run" ? item.entry : undefined;
+    if (!root || (item.kind !== "comment" && item.kind !== "run")) {
+      out.push(item);
+      continue;
+    }
+    const from = Date.parse(root.created_at);
+    const to = threadEnd(root.id);
+    const inThread: TimelineEntry[] = [];
+    const rest: BaseTimelineItem[] = [];
+    let j = i + 1;
+    if (to > from) {
+      for (; j < items.length; j += 1) {
+        const group = items[j]!;
+        if (group.kind !== "activity-group") break;
+        const keep = group.events.filter((event) => {
+          if (event.kind !== "activity") return true;
+          const at = Date.parse(event.entry.created_at);
+          if (!(at >= from && at <= to)) return true;
+          inThread.push(event.entry);
+          return false;
+        });
+        if (keep.length > 0) rest.push(keep.length === group.events.length ? group : { ...group, events: keep });
+      }
+    }
+    inThread.sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+    out.push(inThread.length > 0 ? { ...item, threadEvents: inThread } : item, ...rest);
     i = j - 1;
   }
   return out;
@@ -1924,6 +1973,19 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     for (const item of opened) if (item.kind !== "agent-fold" && item.foldedIn) map.set(item.id, item.foldedIn);
     return map;
   }, [allItems, timelineView.threadReplies]);
+  // Draws an activity inside a thread. Stable, so thread cards stay memoized;
+  // it draws with the page's latest labels and highlight.
+  const renderSideEventRef = useRef<(entry: TimelineEntry) => React.ReactNode>(() => null);
+  const renderSideEvent = useCallback((entry: TimelineEntry) => renderSideEventRef.current(entry), []);
+  // When a thread's last reply was posted or its last run ended (+∞ while one works).
+  const threadEnd = useCallback((rootId: string) => {
+    let end = Number.NEGATIVE_INFINITY;
+    for (const reply of timelineView.threadReplies.get(rootId) ?? []) end = Math.max(end, Date.parse(reply.created_at));
+    for (const run of commentRuns.get(rootId) ?? []) {
+      end = Math.max(end, run.task.completed_at ? Date.parse(run.task.completed_at) : Number.POSITIVE_INFINITY);
+    }
+    return end;
+  }, [timelineView.threadReplies, commentRuns]);
   const items = useMemo<TimelineItem[]>(() => {
     const foldStreaks = (list: readonly BaseTimelineItem[]) =>
       foldAgentStreaks(list, {
@@ -1934,7 +1996,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
           ? (item) => timelineItemHolds(item, highlightCommentId, timelineView.threadReplies)
           : undefined,
       });
-    if (effectiveTimelineFilter === "all") return foldStreaks(attachRunSideEvents(allItems));
+    if (effectiveTimelineFilter === "all") return foldStreaks(attachThreadEvents(attachRunSideEvents(allItems), threadEnd));
     if (effectiveTimelineFilter === "comments") {
       return foldStreaks(allItems.filter((item) => item.kind !== "activity-group"));
     }
@@ -1947,7 +2009,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     return buildActivityOnlyStream(events, activityCommentEntries).map((row) => ({
       kind: "activity-stream" as const, id: row.id, row,
     }));
-  }, [allItems, effectiveTimelineFilter, activityCommentEntries, timelineView.threadReplies, agentFolds, highlightCommentId]);
+  }, [allItems, effectiveTimelineFilter, activityCommentEntries, timelineView.threadReplies, threadEnd, agentFolds, highlightCommentId]);
 
   // A quiet run can live in an All group, a single Activity row or a shared
   // quiet stretch. From Comments, jumps switch to All before scrolling.
@@ -3386,6 +3448,17 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     issue.creator_type === "agent" && issue.requester_id
       ? getActorName("member", issue.requester_id)
       : undefined;
+  renderSideEventRef.current = (entry: TimelineEntry) => (
+    <ProcessEventRow
+      key={entry.id}
+      event={{ kind: "activity", entry }}
+      wakeupText={wakeupText}
+      ctx={{
+        highlightedId, getActorName, resolveStatusLabel, resolveStatusCategory,
+        resolveStatusColor, resolveStatusIcon, t, timeAgo, locale, requesterName,
+      }}
+    />
+  );
 
   const persistDescriptionSave = (
     draft: { markdown: string; baseMarkdown: string; attachmentIds: string[] },
@@ -3809,12 +3882,16 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     // so the changes between cards read as stops on one line (wide screens;
     // a narrow one has no gutter for it).
     const card = item.kind === "run" || item.kind === "comment" || item.kind === "resolved-bar";
+    // An agent's card puts the status its work left on the rail as its node.
+    const railStatus = item.kind === "run" || item.kind === "comment" ? agentCardStatus(item) : undefined;
+    // Only the newest status on the rail shows in full; earlier ones are history.
+    const past = index < lastRailStatusIndex;
     return (
       <div className="relative" data-timeline-rail>
-        <span aria-hidden className="pointer-events-none absolute inset-y-0 -left-5 w-px bg-surface-border max-md:hidden" />
-        {card && !item.foldedIn && (
+        <span aria-hidden className="pointer-events-none absolute inset-y-0 -left-[20.5px] w-px bg-surface-border max-md:hidden" />
+        {card && !item.foldedIn && (railStatus ? <RailIssueStatus status={railStatus} past={past} /> : (
           <span aria-hidden className="pointer-events-none absolute -left-6 top-[21px] size-2 rounded-full border border-muted-foreground/60 bg-background max-md:hidden" data-rail-node />
-        )}
+        ))}
         {renderRailedRow(index, item)}
       </div>
     );
@@ -3829,16 +3906,32 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
 
   // What an agent's card shows in its header: the issue's status once its work
   // was done (when it posted, or when the run ended; now while it runs).
+  // A thread an agent took part in shows it on its first message: the status
+  // once the whole discussion was done.
   const agentCardStatus = (item: BaseTimelineItem): string | undefined => {
     if (!issueStatus) return undefined;
-    if (item.kind === "run") {
-      if (item.entry) return item.entry.actor_type === "agent" ? statusAt(Date.parse(item.entry.created_at)) : undefined;
+    if (item.kind === "run" && !item.entry) {
       const ended = item.run.task.completed_at ? Date.parse(item.run.task.completed_at) : Number.POSITIVE_INFINITY;
       return statusAt(ended);
     }
-    if (item.kind === "comment" && item.entry.actor_type === "agent") return statusAt(Date.parse(item.entry.created_at));
-    return undefined;
+    if (item.kind !== "run" && item.kind !== "comment") return undefined;
+    const root = item.entry!;
+    const replies = timelineView.threadReplies.get(root.id) ?? EMPTY_REPLIES;
+    const agentTookPart = item.kind === "run" || root.actor_type === "agent"
+      || (commentRuns.get(root.id)?.length ?? 0) > 0 || replies.some((reply) => reply.actor_type === "agent");
+    if (!agentTookPart) return undefined;
+    return statusAt(Math.max(Date.parse(root.created_at), threadEnd(root.id)));
   };
+
+  let lastRailStatusIndex = -1;
+  for (let at = items.length - 1; at >= 0; at -= 1) {
+    const candidate = items[at]!;
+    if ((candidate.kind === "run" || candidate.kind === "comment") && !candidate.foldedIn && agentCardStatus(candidate)) {
+      lastRailStatusIndex = at;
+      break;
+    }
+  }
+
 
   const renderTimelineRow = (index: number, item: Folded<BaseTimelineItem>): React.ReactElement => {
     if (item.kind === "run") {
@@ -3866,6 +3959,8 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             runs: commentRuns.get(reply.id) ?? EMPTY_COMMENT_RUNS,
             earlierLogs: earlierLogs.get(reply.id),
             enteringRunIds: enteringRunIdsByThread.get(reply.id),
+            sideEvents: item.threadEvents,
+            renderSideEvent,
           } : undefined} />}
         {item.sideEvents && item.sideEvents.length > 0 && (
           // What happened while the run worked hangs under its card, joined to
@@ -3904,6 +3999,8 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
         <ResolvedToggleReveal id={item.id} toggledRef={recentResolvedToggleRef} className="pb-3" domId={`comment-${item.id}`}>
           <CommentCard
             headerStatus={agentCardStatus(item)}
+            sideEvents={item.threadEvents}
+            renderSideEvent={renderSideEvent}
             issueId={id}
             replyScrollParent={scrollContainerEl}
             runs={commentRuns.get(item.id) ?? EMPTY_COMMENT_RUNS}

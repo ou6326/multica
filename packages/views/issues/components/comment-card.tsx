@@ -188,6 +188,9 @@ interface CommentCardProps {
   /** ID of the comment to highlight (flash animation). */
   /** The issue's status after this card, shown in its header (agent cards only). */
   headerStatus?: string;
+  /** Activities from while the thread went on, shown between the replies they happened between. */
+  sideEvents?: readonly TimelineEntry[];
+  renderSideEvent?: (entry: TimelineEntry) => ReactNode;
   highlightedCommentId?: string | null;
   /** ID of the latest comment in this issue (only passed when inside this thread). */
   latestCommentId?: string;
@@ -1397,6 +1400,8 @@ function CommentCardImpl({
   expandedResolvedIds,
   onResolvedExpandChange,
   headerStatus,
+  sideEvents,
+  renderSideEvent,
   highlightedCommentId,
   latestCommentId,
   deepLinkTargetId,
@@ -1638,8 +1643,40 @@ function CommentCardImpl({
   const virtualizeRows = !!replyScrollParent && shouldVirtualizeThreadRows(
     threadRows.map((row) => ("run" in row ? row.reply?.content : row.content)?.length ?? 0),
   );
-  const renderRows = () => threadRows.map((row) => {
-    if (!replyScrollParent) return renderThreadRow(row);
+  // Activities sit in the bubble of the message they followed: each one with
+  // the last row posted before it, or with the root before any reply.
+  const eventsByRow = new Map<number, TimelineEntry[]>();
+  if (renderSideEvent && sideEvents && sideEvents.length > 0) {
+    const rowAt = threadRows.map((row) =>
+      Date.parse("run" in row ? row.reply?.created_at ?? row.run.task.created_at : row.created_at));
+    for (const event of sideEvents) {
+      const at = Date.parse(event.created_at);
+      let owner = -1;
+      rowAt.forEach((rowTime, index) => { if (rowTime <= at) owner = index; });
+      const list = eventsByRow.get(owner) ?? [];
+      list.push(event);
+      eventsByRow.set(owner, list);
+    }
+  }
+  const renderRowEvents = (index: number) => {
+    const events = eventsByRow.get(index);
+    if (!events || !renderSideEvent) return null;
+    return (
+      <div data-thread-activities className="flex flex-col gap-2.5 px-4 pb-3 max-md:px-3">
+        {events.map((event) => renderSideEvent(event))}
+      </div>
+    );
+  };
+  const renderRows = () => (
+    <>
+      {renderRowEvents(-1)}
+      {renderEntryRows()}
+    </>
+  );
+  const renderEntryRows = () => threadRows.map((row, index) => {
+    if (!replyScrollParent) {
+      return <Fragment key={"run" in row ? row.run.task.id : row.id}>{renderThreadRow(row)}{renderRowEvents(index)}</Fragment>;
+    }
     if (!("run" in row) && isDeletedComment(row)) return null;
     const anchorId = "run" in row
       ? (row.reply && !isDeletedComment(row.reply) ? row.reply.id : row.run.task.id)
@@ -1652,7 +1689,7 @@ function CommentCardImpl({
     // arrives, so the slot (and its open activity panel) stays mounted.
     return <VirtualThreadRow key={"run" in row ? row.run.task.id : row.id} id={`comment-${anchorId}`} virtualize={virtualizeRows}
       engaged={rowEngaged} taskId={"run" in row ? row.run.task.id : undefined} scrollParent={replyScrollParent}>
-      {() => renderThreadRow(row, virtualizeRows)}
+      {() => <>{renderThreadRow(row, virtualizeRows)}{renderRowEvents(index)}</>}
     </VirtualThreadRow>;
   });
 
