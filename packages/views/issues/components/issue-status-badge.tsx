@@ -14,11 +14,12 @@ export function RailIssueStatus({ status, past = false }: { status: string; past
   const label = useStatusLabel(wsId)(status);
   const { categoryOf, colorOf, iconOf } = useIssueStatuses(wsId);
   // Pinned with the card's header: a sticky strip taking no room, so the node
-  // rides at the top while the card scrolls. The strip reaches from the node's
-  // top past its bottom by the gap under the card, so it lets go as the card's
-  // bottom edge passes the node, not after.
+  // rides at the top while the card scrolls. The node sits 15px below the
+  // card's top edge; the strip runs 15px past the node's bottom plus the 12px
+  // gap under the card, so the node lets go 15px above the card's bottom edge,
+  // mirroring where it started.
   return (
-    <div aria-hidden className="pointer-events-none sticky top-0 z-30 -mb-12 h-12 max-md:hidden">
+    <div aria-hidden className="pointer-events-none sticky top-0 z-30 -mb-[62px] h-[62px] max-md:hidden">
       <span
         className="absolute -left-[30px] top-[15px] grid size-5 place-items-center rounded-full bg-background"
         data-rail-node
