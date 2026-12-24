@@ -26,7 +26,7 @@ export function RailIssueStatus({ status, past = false }: { status: string; past
   const stripRef = useRef<HTMLDivElement>(null);
   const [reach, setReach] = useState(RAIL_STRIP_MIN);
   useLayoutEffect(() => {
-    const box = stripRef.current?.parentElement;
+    const box = stripRef.current?.parentElement?.parentElement;
     if (!box || typeof ResizeObserver === "undefined") return;
     const measure = () => {
       const headers = box.querySelectorAll<HTMLElement>("[data-sticky-header]");
@@ -41,9 +41,13 @@ export function RailIssueStatus({ status, past = false }: { status: string; past
     observer.observe(box);
     return () => observer.disconnect();
   }, []);
+  // The strip pins inside an overlay laid exactly over the card, not by a
+  // negative margin: a sticky box may travel until its margin box meets the
+  // bottom, so a margin that cancels its height would let it run that far
+  // past the card.
   return (
-    <div ref={stripRef} aria-hidden className="pointer-events-none sticky top-0 z-30 max-md:hidden"
-      style={{ height: reach, marginBottom: -reach }}>
+    <div aria-hidden className="pointer-events-none absolute inset-0 z-30 max-md:hidden">
+    <div ref={stripRef} className="sticky top-0" style={{ height: reach }}>
       <span
         className="absolute -left-[30px] top-[15px] grid size-5 place-items-center rounded-full bg-background"
         data-rail-node
@@ -67,6 +71,7 @@ export function RailIssueStatus({ status, past = false }: { status: string; past
       >
         {label}
       </span>
+    </div>
     </div>
   );
 }
