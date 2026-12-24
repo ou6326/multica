@@ -3889,17 +3889,18 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     return (
       <div className="relative" data-timeline-rail>
         <span aria-hidden className="pointer-events-none absolute inset-y-0 -left-[20.5px] w-px bg-surface-border max-md:hidden" />
-        {card && !item.foldedIn && (railStatus ? <RailIssueStatus status={railStatus} past={past} /> : (
+        {card && !item.foldedIn && !railStatus && (
           <span aria-hidden className="pointer-events-none absolute -left-6 top-[21px] size-2 rounded-full border border-muted-foreground/60 bg-background max-md:hidden" data-rail-node />
-        ))}
-        {renderRailedRow(index, item)}
+        )}
+        {/* The status node pins inside the card's own box, so it lets go with the card. */}
+        {renderRailedRow(index, item, railStatus && item.kind !== "agent-fold" && !item.foldedIn ? <RailIssueStatus status={railStatus} past={past} /> : undefined)}
       </div>
     );
   };
 
-  const renderRailedRow = (index: number, item: TimelineItem): React.ReactElement => {
+  const renderRailedRow = (index: number, item: TimelineItem, railNode?: React.ReactNode): React.ReactElement => {
     if (item.kind === "agent-fold") return <AgentStreakFold fold={item} onToggle={toggleAgentFold} />;
-    const body = renderTimelineRow(index, item);
+    const body = renderTimelineRow(index, item, railNode);
     // Rows behind an open fold sit indented under it, on a rail.
     return item.foldedIn ? <div className="ml-6 border-l border-surface-border pl-3 max-md:ml-4">{body}</div> : body;
   };
@@ -3933,11 +3934,13 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   }
 
 
-  const renderTimelineRow = (index: number, item: Folded<BaseTimelineItem>): React.ReactElement => {
+  const renderTimelineRow = (index: number, item: Folded<BaseTimelineItem>, railNode?: React.ReactNode): React.ReactElement => {
     if (item.kind === "run") {
       const reply = item.entry;
       const runReplies = reply ? (timelineView.threadReplies.get(reply.id) ?? EMPTY_REPLIES) : EMPTY_REPLIES;
       return <div className="pb-3" id={`comment-${item.id}`}>
+        <div className="relative">
+        {railNode}
         {reply?.resolved_at && !expandedResolved.has(reply.id) ? <ResolvedThreadBar
           entry={reply} replies={runReplies}
           onExpand={() => toggleResolvedExpand(reply.id, true)} /> : <AgentRunComment run={item.run} entering={enteringRunIds.has(item.run.task.id)} standalone
@@ -3961,6 +3964,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             sideEvents: item.threadEvents,
             renderSideEvent,
           } : undefined} />}
+        </div>
         {item.sideEvents && item.sideEvents.length > 0 && (
           // What happened while the run worked hangs under its card, joined to
           // it by a guide line from the agent's avatar, like a tree's children.
@@ -3996,6 +4000,8 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
       const cardReplies = timelineView.threadReplies.get(item.id) ?? EMPTY_REPLIES;
       return (
         <ResolvedToggleReveal id={item.id} toggledRef={recentResolvedToggleRef} className="pb-3" domId={`comment-${item.id}`}>
+          <div className="relative">
+          {railNode}
           <CommentCard
             sideEvents={item.threadEvents}
             renderSideEvent={renderSideEvent}
@@ -4028,6 +4034,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             latestCommentId={threadContainsComment(item.id, cardReplies, latestCommentId) ? latestCommentId ?? undefined : undefined}
             deepLinkTargetId={threadContainsComment(item.id, cardReplies, highlightTargetId) ? highlightTargetId : undefined}
           />
+          </div>
         </ResolvedToggleReveal>
       );
     }
