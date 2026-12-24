@@ -382,7 +382,7 @@ function InlineCommentRunBody({ run, className, viewState, showIdentity = false,
             </span>} />
             <TooltipContent side="top">{new Date(task.completed_at).toLocaleString(locale)}</TooltipContent>
           </Tooltip>}
-          {headerStatus && <span className="@max-[32rem]/run:hidden"><HeaderIssueStatus status={headerStatus} /></span>}
+          {headerStatus && <span className="flex shrink-0 items-center @max-[32rem]/run:hidden"><HeaderIssueStatus status={headerStatus} /></span>}
         </>}
         <span className={cn("flex min-w-0 items-center gap-1.5 whitespace-nowrap",
           outcomeIsContent ? "text-body text-foreground" : "max-w-[50%] shrink-0 text-label text-muted-foreground",
