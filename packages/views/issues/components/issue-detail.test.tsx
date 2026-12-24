@@ -3691,7 +3691,7 @@ describe("IssueDetail (shared)", () => {
       });
     });
 
-    it("puts what happened during a discussion in the bubble of the reply it followed, and the status on its first message", async () => {
+    it("puts what happened during a discussion in the bubble of the reply it followed, and the status it left on the rail", async () => {
       const reply: TimelineEntry = { ...mockTimeline[1]!, id: "reply-agent", parent_id: "comment-1", created_at: "2026-01-16T01:00:00Z" };
       const later: TimelineEntry = { ...mockTimeline[0]!, id: "reply-member", parent_id: "comment-1", created_at: "2026-01-16T03:00:00Z" };
       const change: TimelineEntry = {
@@ -3710,15 +3710,15 @@ describe("IssueDetail (shared)", () => {
       const order = Array.from(card.querySelectorAll("#comment-reply-agent, [data-thread-activities], #comment-reply-member"))
         .map((el) => el.id || "activities");
       expect(order).toEqual(["comment-reply-agent", "activities", "comment-reply-member"]);
-      // Only the thread's first message carries the status, and its rail node shows it.
-      expect(card.querySelectorAll("[data-header-status]")).toHaveLength(1);
-      expect(card.querySelector("[data-header-status]")!.getAttribute("data-header-status")).toBe("in_review");
+      // The status the discussion left is the thread's node on the rail, with its name beside it.
+      expect(document.querySelectorAll("[data-rail-status]")).toHaveLength(1);
       expect(document.querySelector("[data-rail-status]")!.getAttribute("data-rail-status")).toBe("in_review");
+      expect(document.querySelector("[data-rail-status-label]")).not.toBeNull();
       // The newest status on the rail stays in full.
       expect(document.querySelector("[data-rail-status]")!.hasAttribute("data-rail-past")).toBe(false);
     });
 
-    it("shows the issue's status after an agent's comment in its header, on the timeline rail", async () => {
+    it("puts the issue's status after an agent's comment on the timeline rail as its node", async () => {
       const change: TimelineEntry = {
         type: "activity", id: "act-status", actor_type: "agent", actor_id: "agent-1",
         action: "status_changed", details: { from: "todo", to: "in_progress" }, created_at: "2026-01-16T12:00:00Z",
@@ -3728,11 +3728,12 @@ describe("IssueDetail (shared)", () => {
       renderIssueDetail();
 
       await waitFor(() => {
-        expect(document.querySelector("#comment-comment-2 [data-header-status]")).not.toBeNull();
+        expect(document.querySelector("#comment-comment-2")?.closest("[data-timeline-rail]")?.querySelector("[data-rail-status]")).toBeTruthy();
       });
-      expect(document.querySelector("#comment-comment-2 [data-header-status]")!.getAttribute("data-header-status")).toBe("in_progress");
+      const railOf = (id: string) => document.querySelector(id)!.closest("[data-timeline-rail]")!;
+      expect(railOf("#comment-comment-2").querySelector("[data-rail-status]")!.getAttribute("data-rail-status")).toBe("in_progress");
       // A person's comment has no status of its own.
-      expect(document.querySelector("#comment-comment-1 [data-header-status]")).toBeNull();
+      expect(railOf("#comment-comment-1").querySelector("[data-rail-status]")).toBeNull();
       expect(document.querySelectorAll("[data-timeline-rail] [data-rail-node]").length).toBeGreaterThanOrEqual(2);
     });
 

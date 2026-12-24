@@ -6,33 +6,12 @@ import { useStatusLabel } from "../utils/status-label";
 import { StatusIcon } from "./status-icon";
 
 /**
- * The issue's status as it stood after a card's work, in the card's header.
- * The header pins while the card scrolls, so the status stays in view with it.
- */
-export function HeaderIssueStatus({ status }: { status: string }) {
-  const wsId = useWorkspaceId();
-  const label = useStatusLabel(wsId)(status);
-  const { categoryOf, colorOf, iconOf } = useIssueStatuses(wsId);
-  return (
-    <span className="inline-flex min-w-0 shrink items-center gap-1 text-label text-muted-foreground" data-header-status={status}>
-      <StatusIcon
-        status={status}
-        category={categoryOf(status)}
-        color={colorOf(status)}
-        icon={iconOf(status)}
-        className="h-3.5 w-3.5 shrink-0"
-      />
-      <span className="truncate">{label}</span>
-    </span>
-  );
-}
-
-/**
  * The status as the card's node on the timeline rail, in a clear circle the
  * line stops at. Earlier cards' statuses are history, so they show faded.
  */
 export function RailIssueStatus({ status, past = false }: { status: string; past?: boolean }) {
   const wsId = useWorkspaceId();
+  const label = useStatusLabel(wsId)(status);
   const { categoryOf, colorOf, iconOf } = useIssueStatuses(wsId);
   // Pinned with the card's header: a sticky strip as tall as the header, taking
   // no room, so the node rides at the top while the card scrolls.
@@ -51,6 +30,15 @@ export function RailIssueStatus({ status, past = false }: { status: string; past
           icon={iconOf(status)}
           className={past ? "h-4 w-4 shrink-0 opacity-40" : "h-4 w-4 shrink-0"}
         />
+      </span>
+      {/* Its name sits to the node's left, in the gutter outside the column. */}
+      <span
+        className={past
+          ? "absolute right-[calc(100%+34px)] top-[16px] whitespace-nowrap text-label leading-[18px] text-muted-foreground/50"
+          : "absolute right-[calc(100%+34px)] top-[16px] whitespace-nowrap text-label leading-[18px] text-muted-foreground"}
+        data-rail-status-label
+      >
+        {label}
       </span>
     </div>
   );

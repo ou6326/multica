@@ -29,7 +29,6 @@ import { buildSteps, groupSteps, isCallStep, isGroupRow, type TraceCallStep, typ
 import { traceEventSummary, traceToolArgSummary } from "../../common/task-transcript/trace-event-presenter";
 import { redactSecrets } from "../../common/task-transcript/redact";
 import { runOutputKey } from "../utils/timeline-row-content";
-import { HeaderIssueStatus } from "./issue-status-badge";
 import { ReadonlyContent } from "../../editor";
 import { useLocale, useT, useTimeAgo } from "../../i18n";
 import { formatDuration } from "../../agents/components/agent-activity-hover-content";
@@ -150,8 +149,6 @@ interface InlineCommentRunProps {
   replacesFailureNotice?: boolean;
   /** Highlight flash when a deep link lands on this quiet run row. */
   highlighted?: boolean;
-  /** The issue's status after this run, beside the agent's name (standalone cards). */
-  headerStatus?: string;
 }
 
 export function InlineCommentRun(props: InlineCommentRunProps) {
@@ -216,7 +213,7 @@ function HeaderTranscriptDialog({ run, logFromKeyboard, onOpenChange }: {
       </div> : undefined} />;
 }
 
-function InlineCommentRunBody({ run, className, viewState, showIdentity = false, presentation = "inline", replyTo, replacesFailureNotice = false, highlighted = false, headerStatus }: InlineCommentRunProps) {
+function InlineCommentRunBody({ run, className, viewState, showIdentity = false, presentation = "inline", replyTo, replacesFailureNotice = false, highlighted = false }: InlineCommentRunProps) {
   const { task, hasReply } = run;
   const { t } = useT("issues");
   const { t: tAgents } = useT("agents");
@@ -382,7 +379,6 @@ function InlineCommentRunBody({ run, className, viewState, showIdentity = false,
             </span>} />
             <TooltipContent side="top">{new Date(task.completed_at).toLocaleString(locale)}</TooltipContent>
           </Tooltip>}
-          {headerStatus && <span className="flex shrink-0 items-center @max-[32rem]/run:hidden"><HeaderIssueStatus status={headerStatus} /></span>}
         </>}
         <span className={cn("flex min-w-0 items-center gap-1.5 whitespace-nowrap",
           outcomeIsContent ? "text-body text-foreground" : "max-w-[50%] shrink-0 text-label text-muted-foreground",

@@ -3942,7 +3942,6 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
           entry={reply} replies={runReplies}
           onExpand={() => toggleResolvedExpand(reply.id, true)} /> : <AgentRunComment run={item.run} entering={enteringRunIds.has(item.run.task.id)} standalone
           highlightedId={highlightedId}
-          headerStatus={agentCardStatus(item)}
           commentProps={reply ? {
             issueId: id, replyScrollParent: scrollContainerEl, entry: reply, replies: runReplies,
             currentUserId: user?.id, canModerate: canModerateComments, onReply: submitReply,
@@ -3998,7 +3997,6 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
       return (
         <ResolvedToggleReveal id={item.id} toggledRef={recentResolvedToggleRef} className="pb-3" domId={`comment-${item.id}`}>
           <CommentCard
-            headerStatus={agentCardStatus(item)}
             sideEvents={item.threadEvents}
             renderSideEvent={renderSideEvent}
             issueId={id}
