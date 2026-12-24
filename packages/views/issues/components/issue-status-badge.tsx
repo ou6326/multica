@@ -13,10 +13,12 @@ export function RailIssueStatus({ status, past = false }: { status: string; past
   const wsId = useWorkspaceId();
   const label = useStatusLabel(wsId)(status);
   const { categoryOf, colorOf, iconOf } = useIssueStatuses(wsId);
-  // Pinned with the card's header: a sticky strip as tall as the header, taking
-  // no room, so the node rides at the top while the card scrolls.
+  // Pinned with the card's header: a sticky strip taking no room, so the node
+  // rides at the top while the card scrolls. The strip reaches from the node's
+  // top past its bottom by the gap under the card, so it lets go as the card's
+  // bottom edge passes the node, not after.
   return (
-    <div aria-hidden className="pointer-events-none sticky top-0 z-30 -mb-10 h-10 max-md:hidden">
+    <div aria-hidden className="pointer-events-none sticky top-0 z-30 -mb-12 h-12 max-md:hidden">
       <span
         className="absolute -left-[30px] top-[15px] grid size-5 place-items-center rounded-full bg-background"
         data-rail-node
