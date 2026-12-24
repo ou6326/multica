@@ -3716,6 +3716,13 @@ describe("IssueDetail (shared)", () => {
       expect(document.querySelector("[data-rail-status-label]")).not.toBeNull();
       // The newest status on the rail stays in full.
       expect(document.querySelector("[data-rail-status]")!.hasAttribute("data-rail-past")).toBe(false);
+      // Pressing it goes back to the top of its card.
+      const scrolled = vi.fn();
+      const box = document.querySelector("[data-rail-jump]")!.closest("[data-rail-box]") as HTMLElement;
+      box.scrollIntoView = scrolled;
+      fireEvent.click(document.querySelector("[data-rail-jump]")!);
+      expect(scrolled).toHaveBeenCalledWith(expect.objectContaining({ block: "start" }));
+      expect(box.querySelector("#comment-comment-1, [data-mc='comment']")).not.toBeNull();
     });
 
     it("puts the issue's status after an agent's comment on the timeline rail as its node", async () => {
