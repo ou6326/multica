@@ -4062,9 +4062,11 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
       );
     }
     // activity-group (unified activities + quiet runs). On wide screens the
-    // block reaches into the gutter so its row icons sit on the timeline rail.
+    // block reaches into the gutter so its row icons sit on the timeline rail;
+    // behind an open fold, onto the fold's own line instead (it sits 24px in,
+    // and the fold's content starts past its 1px border and 12px padding).
     return (
-      <div className={effectiveTimelineFilter === "activity" ? undefined : "md:-ml-11"}>
+      <div className={effectiveTimelineFilter === "activity" ? undefined : item.foldedIn ? "md:-ml-[36.5px]" : "md:-ml-11"}>
       <ProcessActivityBlock
         wakeupText={wakeupText}
         events={item.events}
