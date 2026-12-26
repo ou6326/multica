@@ -1907,7 +1907,7 @@ function CommentCardImpl({
     const events = eventsByRow.get(row);
     if (!events || !renderSideEvent) return null;
     return (
-      <div data-thread-activities className="flex flex-col gap-2.5 px-4 pb-3 max-md:px-3">
+      <div data-thread-activities className="flex flex-col gap-2 px-4 pb-3 max-md:px-3">
         {events.map((event) => renderSideEvent(event))}
       </div>
     );

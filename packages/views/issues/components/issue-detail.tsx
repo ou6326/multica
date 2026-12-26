@@ -4848,7 +4848,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
         {item.sideEvents && item.sideEvents.length > 0 && (
           // What happened while the run worked hangs under its card, joined to
           // it by a guide line from the agent's avatar, like a tree's children.
-          <div className="ml-[28.5px] flex flex-col gap-2.5 border-l border-surface-border pt-2.5 pl-4 max-md:ml-[24.5px]" data-run-activities>
+          <div className="ml-[28.5px] flex flex-col gap-2 border-l border-surface-border pt-2 pl-4 max-md:ml-[24.5px]" data-run-activities>
             {item.sideEvents.map((entry) => (
               <ProcessEventRow
                 key={entry.id}

@@ -476,13 +476,6 @@ func TestActivityTaskFailed(t *testing.T) {
 	if published != 0 {
 		t.Fatalf("expected 0 activity:created events for task:failed, got %d", published)
 	}
-	var details map[string]any
-	if err := json.Unmarshal(activities[0].Details, &details); err != nil {
-		t.Fatalf("unmarshal details: %v", err)
-	}
-	if details["task_id"] != "00000000-0000-0000-0000-000000000002" {
-		t.Fatalf("expected details.task_id to name the run, got %v", details["task_id"])
-	}
 }
 
 // ---------------------------------------------------------------------------

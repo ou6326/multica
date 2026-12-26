@@ -227,7 +227,7 @@ function DependencyNodeCard({
       title={node.title}
       data-priority={priority}
       className={cn(
-        "absolute flex flex-col justify-center gap-0.5 rounded-md border border-l-4 bg-background px-2.5 py-1.5 text-left shadow-xs transition-colors hover:bg-accent",
+        "absolute flex flex-col justify-center gap-0.5 rounded-md border border-l-4 bg-background px-2.5 py-1.5 text-left shadow-surface transition-colors hover:bg-accent",
         node.root && "ring-2 ring-primary",
         node.closed && "opacity-60",
         node.unexplored && "border-dashed",
