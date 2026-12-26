@@ -50,7 +50,7 @@ export function CollapsedRunSummary({ runs, replies, className }: {
 function TimelineRow({ first, children }: { first: boolean; children: [ReactNode, ReactNode] }) {
   const [node, content] = children;
   return (
-    <li className="relative flex min-w-0 items-center gap-2.5 text-label">
+    <li className="relative flex min-w-0 items-center gap-2 text-label">
       <span aria-hidden className={cn("absolute bottom-1/2 left-[11.5px] w-px bg-border", first ? "-top-2" : "-top-1")} />
       <span className="relative z-10 flex w-6 shrink-0 items-center justify-center">
         <span className="flex items-center justify-center rounded-full bg-card">{node}</span>

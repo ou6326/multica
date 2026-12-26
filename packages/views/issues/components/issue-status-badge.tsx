@@ -66,7 +66,7 @@ export function RailIssueStatus({ status, past = false }: { status: string; past
       >
         <span
           className={past
-            ? "whitespace-nowrap text-muted-foreground/50 transition-colors group-hover/rail:text-foreground group-focus-visible/rail:text-foreground"
+            ? "whitespace-nowrap text-faint-foreground transition-colors group-hover/rail:text-foreground group-focus-visible/rail:text-foreground"
             : "whitespace-nowrap text-muted-foreground transition-colors group-hover/rail:text-foreground group-focus-visible/rail:text-foreground"}
           data-rail-status-label
         >
