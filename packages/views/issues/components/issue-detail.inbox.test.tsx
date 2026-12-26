@@ -2130,7 +2130,7 @@ describe("IssueDetail (inbox and activity)", () => {
     renderIssueDetailWithHighlight(older.id);
 
     await waitFor(() => {
-      expect(hasHighlightedCommentBackground(document.getElementById(`comment-${older.id}`))).toBe(true);
+      expect(hasHighlightedComment(document.getElementById(`comment-${older.id}`))).toBe(true);
     });
   });
 });

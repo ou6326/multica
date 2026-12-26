@@ -128,7 +128,6 @@ import {
 } from "../hooks/use-offscreen-open-question";
 import { useCommentBodyFoldStore, useCommentDraftStore } from "@multica/core/issues/stores";
 import {
-  isPendingCommentId,
   resolvedServerCommentId,
   stableCommentKey,
   usePendingCommentsStore,
