@@ -30,7 +30,7 @@ export function RailIssueStatus({ status, past = false }: { status: string; past
     const box = stripRef.current?.parentElement?.parentElement;
     if (!box || typeof ResizeObserver === "undefined") return;
     const measure = () => {
-      const headers = box.querySelectorAll<HTMLElement>("[data-sticky-header]");
+      const headers = box.querySelectorAll<HTMLElement>("[data-comment-sticky-header]");
       const last = headers[headers.length - 1];
       const scope = last?.parentElement;
       if (!last || !scope) return setReach(RAIL_STRIP_MIN);

@@ -7,7 +7,9 @@ export type StreakItem =
   | { kind: "comment"; id: string; entry: TimelineEntry }
   | { kind: "resolved-bar"; id: string; entry: TimelineEntry }
   | { kind: "activity-group"; id: string }
-  | { kind: "activity-stream"; id: string };
+  | { kind: "activity-stream"; id: string }
+  | { kind: "handoff-fold-bar"; id: string }
+  | { kind: "handoff-collapse-bar"; id: string };
 
 /** The one row a folded streak keeps above its latest item. */
 export interface AgentFoldItem {
